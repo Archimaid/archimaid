@@ -13,6 +13,14 @@ import {
 } from './helpers.mjs';
 
 function side(box, { x, y }) {
+  if (
+    x < box.left - POSITION_TOLERANCE ||
+    x > box.right + POSITION_TOLERANCE ||
+    y < box.top - POSITION_TOLERANCE ||
+    y > box.bottom + POSITION_TOLERANCE
+  ) {
+    return undefined;
+  }
   if (Math.abs(x - box.left) < POSITION_TOLERANCE) return 'left';
   if (Math.abs(x - box.right) < POSITION_TOLERANCE) return 'right';
   if (Math.abs(y - box.top) < POSITION_TOLERANCE) return 'top';
@@ -24,9 +32,9 @@ function boxesOverlap(a, b, inset = INTERIOR_INSET) {
   return a.left < b.right - inset && a.right > b.left + inset && a.top < b.bottom - inset && a.bottom > b.top + inset;
 }
 
-test('architecture and framework layouts draw a self-relationship as a loop outside its element', async () => {
+test('auto and framework layouts draw a self-relationship as a loop outside its element', async () => {
   await withMermaidPage(async (page) => {
-    for (const layout of ['architecture', 'framework']) {
+    for (const layout of ['auto', 'framework']) {
       const source = `archimate-beta
 layout ${layout}
 element businessRole a "A"
@@ -75,7 +83,7 @@ inner --> inner`;
 
 test('parallel relationships keep marker anchors at least 14 px apart on each element side', async () => {
   await withMermaidPage(async (page) => {
-    for (const layout of ['architecture', 'framework']) {
+    for (const layout of ['auto', 'framework']) {
       const source = `archimate-beta
 layout ${layout}
 element businessRole a "A"
@@ -148,13 +156,13 @@ test('maxRowWidth: Infinity keeps a wide rank on one row', async () => {
   assert.ok(rendered.width > 2000, `diagram width was ${rendered.width}`);
 });
 
-const directions = ['TB', 'BT', 'LR', 'RL'];
+const layouts = ['auto', 'framework', 'custom'];
 
 test('relationships of an attached note leave it orthogonally and never cross its host', async () => {
   await withMermaidPage(async (page) => {
-    for (const direction of directions) {
+    for (const layout of layouts) {
       const source = `archimate-beta
-direction ${direction}
+layout ${layout}
 element applicationComponent c1 "C1"
 element applicationComponent c2 "C2"
 element dataObject d "D"
@@ -164,31 +172,31 @@ note n "attached" on c2
 n --- d
 n --- c1
 c2 ..> d`;
-      const rendered = await geometry(page, `attached-note-${direction}`, source);
+      const rendered = await geometry(page, `attached-note-${layout}`, source);
       for (const id of ['n__association__d', 'n__association__c1']) {
         const { points } = rendered.edges[id];
-        assert.ok(orthogonal(points), `${direction} ${id} is not orthogonal`);
-        assert.ok(side(rendered.notes.n, points[0]), `${direction} ${id} does not start on the note outline`);
+        assert.ok(orthogonal(points), `${layout} ${id} is not orthogonal`);
+        assert.ok(side(rendered.notes.n, points[0]), `${layout} ${id} does not start on the note outline`);
         for (const segment of segments(points)) {
-          assert.equal(segmentEntersInterior(segment, rendered.elements.c2), false, `${direction} ${id} crosses c2`);
-          assert.equal(segmentEntersInterior(segment, rendered.notes.n), false, `${direction} ${id} crosses its note`);
+          assert.equal(segmentEntersInterior(segment, rendered.elements.c2), false, `${layout} ${id} crosses c2`);
+          assert.equal(segmentEntersInterior(segment, rendered.notes.n), false, `${layout} ${id} crosses its note`);
         }
       }
       assert.ok(
         orthogonal(rendered.edges.c2__access__d.points),
-        `${direction} the host's own relationship is not orthogonal`,
+        `${layout} the host's own relationship is not orthogonal`,
       );
-      assert.ok(side(rendered.elements.d, rendered.edges.n__association__d.points.at(-1)), direction);
-      assert.ok(side(rendered.elements.c1, rendered.edges.n__association__c1.points.at(-1)), direction);
+      assert.ok(side(rendered.elements.d, rendered.edges.n__association__d.points.at(-1)), layout);
+      assert.ok(side(rendered.elements.c1, rendered.edges.n__association__c1.points.at(-1)), layout);
     }
   });
 });
 
 test('attached-note relationships to nested members and other notes stay orthogonal and separate', async () => {
   await withMermaidPage(async (page) => {
-    for (const direction of directions) {
+    for (const layout of layouts) {
       const source = `archimate-beta
-direction ${direction}
+layout ${layout}
 element applicationComponent c1 "C1"
 element applicationComponent c2 "C2"
 element applicationComponent e "E"
@@ -201,24 +209,24 @@ n --- c2
 n --- m
 f --> m
 m --> f`;
-      const rendered = await geometry(page, `note-members-${direction}`, source);
+      const rendered = await geometry(page, `note-members-${layout}`, source);
       const solid = { c2: rendered.elements.c2, e: rendered.elements.e, f: rendered.elements.f, ...rendered.notes };
       for (const [id, { points }] of Object.entries(rendered.edges)) {
-        assert.ok(orthogonal(points), `${direction} ${id} is not orthogonal`);
+        assert.ok(orthogonal(points), `${layout} ${id} is not orthogonal`);
         for (const segment of segments(points)) {
           for (const [other, box] of Object.entries(solid)) {
-            assert.equal(segmentEntersInterior(segment, box), false, `${direction} ${id} crosses ${other}`);
+            assert.equal(segmentEntersInterior(segment, box), false, `${layout} ${id} crosses ${other}`);
           }
         }
       }
       const ends = Object.values(rendered.edges)
         .flatMap(({ points }) => [points[0], points.at(-1)])
         .filter((point) => side(rendered.notes.m, point));
-      assert.equal(ends.length, 3, direction);
+      assert.equal(ends.length, 3, layout);
       assert.equal(
         new Set(ends.map(({ x, y }) => `${x.toFixed(1)},${y.toFixed(1)}`)).size,
         3,
-        `${direction} note exits coincide`,
+        `${layout} note exits coincide`,
       );
     }
   });
@@ -228,7 +236,7 @@ function compoundTitles(rendered, compounds) {
   return Object.fromEntries(compounds.map((id) => [id, rendered.titles[id]]));
 }
 
-test('relationships and their labels clear attached notes and compound titles in every direction', async () => {
+test('relationships and their labels clear attached notes and compound titles in every retained layout', async () => {
   const diagrams = {
     'note-on-container': {
       compounds: ['c1'],
@@ -254,24 +262,24 @@ c2 ..> d`,
     },
   };
   await withMermaidPage(async (page) => {
-    for (const direction of directions) {
+    for (const layout of layouts) {
       for (const [name, { compounds, source }] of Object.entries(diagrams)) {
         const rendered = await geometry(
           page,
-          `clearance-${name}-${direction}`,
-          `archimate-beta\ndirection ${direction}\n${source}`,
+          `clearance-${name}-${layout}`,
+          `archimate-beta\nlayout ${layout}\n${source}`,
         );
         const blocked = { ...rendered.notes, ...compoundTitles(rendered, compounds) };
         for (const [id, { points }] of Object.entries(rendered.edges)) {
           for (const segment of segments(points)) {
             for (const [other, box] of Object.entries(blocked)) {
-              assert.equal(segmentEntersInterior(segment, box), false, `${name} ${direction}: ${id} crosses ${other}`);
+              assert.equal(segmentEntersInterior(segment, box), false, `${name} ${layout}: ${id} crosses ${other}`);
             }
           }
         }
         for (const label of rendered.labels) {
           for (const [other, box] of Object.entries(blocked)) {
-            assert.equal(boxesOverlap(label, box), false, `${name} ${direction}: label ${label.text} covers ${other}`);
+            assert.equal(boxesOverlap(label, box), false, `${name} ${layout}: label ${label.text} covers ${other}`);
           }
         }
       }
@@ -279,11 +287,11 @@ c2 ..> d`,
   });
 });
 
-test('relationships of an element that carries an attached note stay orthogonal in every direction', async () => {
+test('relationships of an element that carries an attached note stay orthogonal in every retained layout', async () => {
   await withMermaidPage(async (page) => {
-    for (const direction of directions) {
+    for (const layout of layouts) {
       const source = `archimate-beta
-direction ${direction}
+layout ${layout}
 element applicationComponent c1 "C1"
 element applicationComponent c2 "C2"
 element applicationComponent c3 "C3"
@@ -294,14 +302,14 @@ note n "attached note text here" on c1
 note m "other note" on c2
 c2 --> c3 : "serves"
 c2 ..> d`;
-      const rendered = await geometry(page, `host-relationships-${direction}`, source);
+      const rendered = await geometry(page, `host-relationships-${layout}`, source);
       for (const id of ['c2__serving__c3', 'c2__access__d']) {
         const { points } = rendered.edges[id];
-        assert.ok(orthogonal(points), `${direction} ${id} is not orthogonal`);
-        assert.ok(side(rendered.elements.c2, points[0]), `${direction} ${id} does not start on c2`);
+        assert.ok(orthogonal(points), `${layout} ${id} is not orthogonal`);
+        assert.ok(side(rendered.elements.c2, points[0]), `${layout} ${id} does not start on c2`);
         for (const segment of segments(points)) {
           for (const [note, box] of Object.entries(rendered.notes)) {
-            assert.equal(segmentEntersInterior(segment, box), false, `${direction} ${id} crosses note ${note}`);
+            assert.equal(segmentEntersInterior(segment, box), false, `${layout} ${id} crosses note ${note}`);
           }
         }
       }

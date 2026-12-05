@@ -77,7 +77,6 @@ function checkModelStatements(input: ModelInput): void {
       case 'relationship':
       case 'connector':
         continue;
-      case 'direction':
       case 'layout':
       case 'metadata':
         token = statement.value;

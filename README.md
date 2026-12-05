@@ -45,7 +45,7 @@ A diagram starts with `archimate-beta`. Give each element a stable ID, then conn
 
 ```text
 archimate-beta
-  direction LR
+  layout auto
   accTitle: Order fulfilment responsibilities
   accDescr: A fulfilment clerk is assigned to the fulfil order process.
 
@@ -84,22 +84,20 @@ Write `source <connector> target` to declare a relationship. Add `: "Text"` for 
 | --- | --- | --- |
 | Order fulfilment | A Business Role assigned to a Business Process | [Source](examples/order-fulfilment.mmd) |
 | Order management | Assignment, Realization, Serving, and read Access | [Source](examples/order-management.mmd) · [SVG](examples/order-management.svg) |
-| Cross-layer relationships | Architecture layout with Business, Application, and Technology rows and nested claims processing | [Source](examples/cross-layer-relationships.mmd) · [SVG](examples/cross-layer-relationships.svg) |
+| Cross-layer relationships | Auto layout with Business, Application, and Technology rows and nested claims processing | [Source](examples/cross-layer-relationships.mmd) · [SVG](examples/cross-layer-relationships.svg) |
 | Nested components | Composition shown as containment, edges crossing the boundary, and notes | [Source](examples/nested-components.mmd) · [SVG](examples/nested-components.svg) |
 | Custom layout | Pinned positions, a nested element and a relationship anchored to chosen sides | [Source](examples/custom-layout.mmd) · [SVG](examples/custom-layout.svg) |
 | Notation sheet | The element catalogue and examples of every relationship, including Access and Association variants | [SVG](examples/element-preview.svg) |
 
 ### Choose a layout
 
-Architecture layout is the default when you omit both `layout` and `direction`. Use `layout architecture` to select it explicitly. It orders occupied layers from top to bottom as Strategy, Business, Application, Technology (including Physical), and Implementation & Migration. Relationships guide the placement of connected elements within and across layers. Motivation sits at the top, near the chains it connects to.
+Auto layout is the default when you omit `layout`. Use `layout auto` to select it explicitly. It orders occupied layers from top to bottom as Strategy, Business, Application, Technology (including Physical), and Implementation & Migration. Relationships guide the placement of connected elements within and across layers. Motivation sits at the top, near the chains it connects to.
 
-Use `layout framework` to arrange the same layers in fixed aspect columns. Passive Structure, Behavior, and Active Structure run from left to right, with Motivation on the far right. Only occupied rows and columns take up space.
+Use `layout framework` for fixed layer rows and aspect columns. The layers run from top to bottom in the same order as auto layout. Passive Structure, Behavior, and Active Structure run from left to right, with Motivation on the far right. Only occupied rows and columns take up space.
 
-In architecture and framework layout, relationships of the same type that leave or arrive at the same element share one anchor and run as one line until they branch to their other ends. Access relationships bundle only with the same access mode, and directed Associations only with directed ones. A bundle splits by direction: elements directly above or below get a straight line from that side, and the rest share a trunk from the left or right side. Each relationship type gets its own anchor, and anchors are ordered so that trunks nest without crossing. Branch points are plain line joins, not ArchiMate junctions. Self-relationships and relationships of notes are never bundled.
+In auto and framework layout, relationships of the same type that leave or arrive at the same element share one anchor and run as one line until they branch to their other ends. Access relationships bundle only with the same access mode, and directed Associations only with directed ones. A bundle splits by direction: elements directly above or below get a straight line from that side, and the rest share a trunk from the left or right side. Each relationship type gets its own anchor, and anchors are ordered so that trunks nest without crossing. Branch points are plain line joins, not ArchiMate junctions. Self-relationships and relationships of notes are never bundled.
 
-Architecture and framework layouts preserve nesting. A parent with its own layer determines the placement of its container. Groups without their own layer that contain elements from multiple layers are placed separately.
-
-Use `layout graph` for a relationship-driven layout. Graph layout accepts `direction TB`, `BT`, `LR`, or `RL`, and defaults to `TB`. A `direction` declaration on its own selects graph layout. An explicit `layout` declaration takes precedence.
+Auto and framework layouts preserve nesting. A parent with its own layer determines the placement of its container. Groups without their own layer that contain elements from multiple layers are placed separately.
 
 ### Pin elements with custom layout
 
@@ -132,7 +130,7 @@ archimate-beta
 - `id at x y` pins an element or a standalone note. Coordinates are whole grid units of 20 pixels from the top-left corner of the diagram to the top-left corner of the element. A nested element is positioned relative to the content area of its parent, so moving a parent moves its children.
 - `size 9x3` sets a minimum width and height in grid units. Without it, an element gets its measured size rounded up to whole grid units; the smallest element is `7x3`. Elements never clip their names, and a parent always grows to enclose its children.
 - `source connector target from T to B`, or `relationshipId from T to B`, chooses the side where a relationship leaves its source and enters its target: `T`, `R`, `B` or `L`. Either side may be left out. An anchored relationship is not bundled with others.
-- Elements without a position are placed by architecture layout, below the positioned elements or inside their positioned parent, and the validator warns about each one. Without a `positions` block, custom layout places the whole diagram like architecture layout.
+- Elements without a position are placed by auto layout, below the positioned elements or inside their positioned parent, and the validator warns about each one. Without a `positions` block, custom layout places the whole diagram like auto layout.
 - A position or anchor that refers to an undeclared ID is ignored with a warning, so deleting an element never breaks the diagram. Keep elements that are not nested at least 2 grid units apart; the validator warns when they are closer.
 - Other layouts ignore the `positions` block but still check it, so switching between `layout custom` and an automatic layout is a one-line change. Positions are an Archimaid extension and not part of Mermaid.
 
@@ -153,9 +151,9 @@ archimate-beta
 
 Nesting does not need a relationship. When exactly one relationship between parent and child supports nesting, as `suite *-- billing` does here, the enclosure represents that relationship and its line is not drawn. Without such a relationship, as for `orders`, the nesting only groups the child visually. With several, name the intended one: declare the child outside the block and write `nest child in parent via relationshipId`. `nest child in parent` without `via` works like a block.
 
-Nesting supports Composition, Aggregation, Assignment, Realization, and Access from parent to child. For Specialization, the child specializes its parent. Each child has one visual parent, and nesting must not form a cycle. The renderer still draws the line of a nesting relationship that carries a label or an explicit read/write mode. A block holds elements, descriptions, relationships, notes, `nest` and `click` declarations; diagram settings such as `direction` stay at the top level. [ArchiMate 3.2 specification, §§3.8, 5.1, 5.2.2, and 5.4.1](https://publications.opengroup.org/standards/archimate/c226)
+Nesting supports Composition, Aggregation, Assignment, Realization, and Access from parent to child. For Specialization, the child specializes its parent. Each child has one visual parent, and nesting must not form a cycle. The renderer still draws the line of a nesting relationship that carries a label or an explicit read/write mode. A block holds elements, descriptions, relationships, notes, `nest` and `click` declarations; diagram settings such as `layout` stay at the top level. [ArchiMate 3.2 specification, §§3.8, 5.1, 5.2.2, and 5.4.1](https://publications.opengroup.org/standards/archimate/c226)
 
-Use `note id "Text"` for a standalone note or `note id "Text" on elementId` to attach it to an element's top edge (its bottom edge in `direction BT`, so relationships leaving upward stay clear of it). Notes are diagram annotations and can be endpoints of the supported relationship types. Use `\n` for a line break.
+Use `note id "Text"` for a standalone note or `note id "Text" on elementId` to attach it to an element's top edge. Notes are diagram annotations and can be endpoints of the supported relationship types. Use `\n` for a line break.
 
 ### Links and tooltips
 
@@ -182,7 +180,7 @@ mermaid.initialize({ startOnLoad: false, securityLevel: 'strict' });
 await mermaid.registerExternalDiagrams([archimate]);
 
 const source = `archimate-beta
-  direction LR
+  layout auto
   element businessRole clerk "Fulfilment clerk"
   element businessProcess fulfil "Fulfil order"
   relationship assignment clerk_to_fulfil clerk -> fulfil`;
@@ -210,7 +208,7 @@ archimate-beta
 </script>
 ```
 
-The bundle is also exported as `archimaid/bundle`. It includes the parser and renderer, and loads ELK from a separate file only when a `layout graph` diagram is rendered.
+The bundle is also exported as `archimaid/bundle`. It includes the parser, renderer and layout algorithms. Mermaid remains external and is loaded by the host.
 
 Live rendering requires a host that registers the external diagram. For GitHub Markdown, commit the `.mmd` source alongside its exported SVG and link to the SVG with `![Diagram title](order-fulfilment.svg)`. This keeps the model reviewable in Git and the image visible to readers. [Mermaid external diagram API](https://mermaid.js.org/config/setup/mermaid/interfaces/Mermaid.html#registerexternaldiagrams)
 
@@ -247,11 +245,11 @@ await mermaid.registerExternalDiagrams([
 
 `diagramPadding` accepts any finite, nonnegative number. `useMaxWidth` defaults to `true`. Set it to `false` to render the SVG at its natural size.
 
-`maxRowWidth` sets the widest row, in pixels, that architecture layout places before wrapping a row onto a second line in the same layer. It accepts any number greater than 0 and defaults to 1200. Set it to `Infinity` to turn wrapping off.
+`maxRowWidth` sets the widest row, in pixels, that auto layout places before wrapping a row onto a second line in the same layer. It accepts any number greater than 0 and defaults to 1200. Set it to `Infinity` to turn wrapping off.
 
 `background` is `'theme'` (default), which paints the diagram canvas in the theme background, or `'transparent'`, which omits the canvas so the host page shows through. Relationship labels and hollow markers keep the theme background in both cases.
 
-Element names wrap at about 200 pixels and relationship labels at about 180 pixels. ELK, which lays out `layout graph` diagrams, loads on demand the first time one is rendered.
+Element names wrap at about 200 pixels and relationship labels at about 180 pixels.
 
 ## Language API
 
@@ -324,7 +322,7 @@ archimate-view-beta
   title: Sales application landscape
   include crm, sales
   note review "Confirm customer ownership." on crm
-  layout architecture
+  layout auto
 ```
 
 ```js
@@ -353,7 +351,7 @@ archimate-view-beta
 
 Include blocks accept child includes, notes and `nest` declarations. They use the existing nesting rules: one unambiguous supporting relationship gives the enclosure semantic meaning; without one it groups visually. Use top-level `include suite, crm` plus `nest crm in suite via contains_crm` to choose among several relationships. Excluded relationships cannot supply nesting meaning. Cycles, self-nesting and multiple parents are errors.
 
-Views allow existing titles, accessibility metadata, direction, layout, notes, `nest` and `positions`. Notes may refer only to selected elements, and their IDs cannot shadow any canonical element or relationship, even if omitted or excluded. Declare elements, relationships, descriptions and links in model sources; they produce `INVALID_VIEW_STATEMENT` in a view. Invalid selection references produce `INVALID_VIEW_REFERENCE`. Existing position warnings retain their behavior and point to view statements; unknown position targets are warnings rather than selection errors.
+Views allow existing titles, accessibility metadata, layout, notes, `nest` and `positions`. Notes may refer only to selected elements, and their IDs cannot shadow any canonical element or relationship, even if omitted or excluded. Declare elements, relationships, descriptions and links in model sources; they produce `INVALID_VIEW_STATEMENT` in a view. Invalid selection references produce `INVALID_VIEW_REFERENCE`. Existing position warnings retain their behavior and point to view statements; unknown position targets are warnings rather than selection errors.
 
 The result has `{ model, sources, diagnostics }`. `model` is the existing renderable `ArchiMateModel`, with a new container and arrays that share readonly canonical entities. It and `sources` are omitted on errors. Diagnostics include the view's `file` and original ranges. `sources.includes` and `.excludes` map IDs to their first reference spans with `file` and UTF-16 offsets; `.notes`, `.positions`, `.anchors` and optional `.positionsBlock` retain their existing detailed source-map shapes. `.queries` records dynamic selector spans. Offsets refer to the supplied source, including BOM, frontmatter and CRLF; `lineOffset` affects reported lines only.
 
@@ -444,6 +442,6 @@ Archimaid is free and built in the maintainer's own time. If it saves you time, 
 
 - The Open Group's ArchiMate 3.2 specification defines the element and relationship types. [Specification C226](https://publications.opengroup.org/standards/archimate/c226)
 - The Open Group's reference cards illustrate element figures and relationship notation. [Reference cards N221](https://www.opengroup.org/sites/default/files/docs/downloads/n221p.pdf)
-- Mermaid provides the external diagram API, and ELK provides the graph layout. [Mermaid diagram guide](https://mermaid.js.org/community/new-diagram.html) · [ELK](https://eclipse.dev/elk/)
+- Mermaid provides the external diagram API. [Mermaid diagram guide](https://mermaid.js.org/community/new-diagram.html)
 
 The plugin code is licensed under the [MIT License](LICENSE). Bundled dependencies retain their own licences; see [third-party notices](THIRD_PARTY_NOTICES.md) for licence texts, attribution and source locations. The maintainer uses the ArchiMate® 3.2 Specification under an [ArchiMate Specification Non-Commercial License](https://www.opengroup.org/archimate-licensed-downloads) from The Open Group. That licence covers the maintainer only and does not extend to users or contributors. Archimaid is an independent project and is not affiliated with or endorsed by The Open Group. ArchiMate is a registered trademark of The Open Group in the United States and other countries.

@@ -1,4 +1,4 @@
-import type { ElkPoint } from 'elkjs/lib/elk.bundled.js';
+import type { Point } from '../architectureLayout.js';
 import type { DiagramLayout } from './layout.js';
 import type { PlacedEdge } from './labels.js';
 import { edgeLabelPadding, layoutPadding, markerReach, strokeGutter, titleGap, type TextMetrics } from './shared.js';
@@ -20,12 +20,12 @@ export function computeViewport(
   title: TextMetrics | undefined,
   diagramPadding: number,
 ): Viewport {
-  // ELK's fixed gutter keeps routing independent of the requested outer margin.
+  // The fixed layout gutter keeps routing independent of the requested outer margin.
   let left = Math.min(layoutPadding, layout.width / 2);
   let top = Math.min(layoutPadding, layout.height / 2);
   let right = layout.width - left;
   let bottom = layout.height - top;
-  const markerAnchors: ElkPoint[] = [];
+  const markerAnchors: Point[] = [];
   for (const { appearance, points, labelPosition } of edges) {
     for (const { x, y } of points) {
       left = Math.min(left, x);

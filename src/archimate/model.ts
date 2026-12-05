@@ -1,7 +1,6 @@
 import type { SpecifiedAccessMode } from './catalogue.js';
 
-export type ArchiMateDirection = 'TB' | 'BT' | 'LR' | 'RL';
-export type ArchiMateLayout = 'architecture' | 'framework' | 'graph' | 'custom';
+export type ArchiMateLayout = 'auto' | 'framework' | 'custom';
 
 // Top, right, bottom or left, as in Mermaid architecture diagrams.
 export type ArchiMateSide = 'T' | 'R' | 'B' | 'L';
@@ -75,7 +74,6 @@ export interface ArchiMateSemanticModel {
 }
 
 export interface ArchiMateModel extends ArchiMateSemanticModel {
-  readonly direction: ArchiMateDirection;
   readonly layout?: ArchiMateLayout;
   readonly title?: string;
   readonly accTitle?: string;

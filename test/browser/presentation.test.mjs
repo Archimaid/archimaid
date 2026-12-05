@@ -3,7 +3,7 @@ import test from 'node:test';
 import { withMermaidPage } from './helpers.mjs';
 
 const nested = `archimate-beta
-direction LR
+layout auto
 element applicationComponent suite "Order management"
 element applicationComponent orders "Orders"
 element applicationComponent billing "Billing"

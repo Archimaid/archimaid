@@ -1,5 +1,4 @@
-import type { ElkNode } from 'elkjs/lib/elk.bundled.js';
-import type { ArchiMateModel } from '../../archimate/model.js';
+import type { Arrangement, PlacedNode } from '../architectureLayout.js';
 import type { LayoutGraph } from './graph.js';
 import {
   compoundLabelInset,
@@ -7,9 +6,6 @@ import {
   iconRightInset,
   iconSize,
   noteInset,
-  noteOverlap,
-  notesBelowHost,
-  positioned,
   type EdgeEndpoint,
   type NodeAppearance,
   type NoteAppearance,
@@ -37,14 +33,14 @@ export interface Placement {
   readonly decorations: ReadonlyMap<string, readonly PositionedNode[]>;
 }
 
-export function placeDiagram(model: ArchiMateModel, root: ElkNode, graph: LayoutGraph): Placement {
-  const notesBelow = notesBelowHost(model);
+export function placeDiagram(root: Arrangement, graph: LayoutGraph): Placement {
   const placedNodes: PlacedElement[] = [];
   const placedNotes: PlacedNote[] = [];
   const nodeBoxes = new Map<string, EdgeEndpoint>();
-  function placeNodes(children: readonly ElkNode[]): void {
+  function placeNodes(children: readonly PlacedNode[]): void {
     for (const node of children) {
-      const layoutBox = positioned(node);
+      const { x, y: top, width, height } = node;
+      const layoutBox = { x, y: top, width, height };
       const note = graph.notes.get(node.id);
       if (note) {
         placedNotes.push({ appearance: note, box: layoutBox });
@@ -53,16 +49,16 @@ export function placeDiagram(model: ArchiMateModel, root: ElkNode, graph: Layout
       }
       const appearance = graph.nodes.get(node.id);
       if (!appearance) {
-        throw new Error('ELK returned an unknown ArchiMate element.');
+        throw new Error('Layout contains an unknown ArchiMate element.');
       }
       const box = {
         ...layoutBox,
-        y: layoutBox.y + (notesBelow ? 0 : appearance.notesHeight),
+        y: layoutBox.y + appearance.notesHeight,
         height: layoutBox.height - appearance.notesHeight,
       };
       placedNodes.push({ appearance, box, compound: Boolean(node.children?.length) });
       nodeBoxes.set(appearance.element.id, { box, outline: appearance.notation.outline });
-      let y = notesBelow ? box.y + box.height - noteOverlap : layoutBox.y;
+      let y = layoutBox.y;
       for (const attached of graph.overlays.get(appearance.element.id) ?? []) {
         const position = {
           x: box.x + box.width - attached.width - noteInset,
@@ -77,7 +73,7 @@ export function placeDiagram(model: ArchiMateModel, root: ElkNode, graph: Layout
       if (node.children) placeNodes(node.children);
     }
   }
-  placeNodes(root.children ?? []);
+  placeNodes(root.children);
   const decorations = new Map(
     placedNodes
       .filter(({ compound }) => compound)

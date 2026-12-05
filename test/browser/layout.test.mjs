@@ -2,21 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { withMermaidPage } from './helpers.mjs';
 
-const directions = ['TB', 'BT', 'LR', 'RL'];
+const layouts = ['auto', 'framework', 'custom'];
 
-test('relationship labels stay next to their nested routes in each direction', async () => {
+test('relationship labels stay next to their nested routes in each retained layout', async () => {
   await withMermaidPage(async (page) => {
-    for (const direction of directions) {
+    for (const layout of layouts) {
       const source = `archimate-beta
-direction ${direction}
+layout ${layout}
 element applicationComponent parent "Application"
 element applicationComponent child "Child"
 relationship composition contains parent -> child label "Contains the child"
 nest child in parent via contains`;
       const geometry = await page.evaluate(
-        async ({ direction, source }) => {
+        async ({ layout, source }) => {
           const mermaid = await globalThis.archimateHost;
-          const { svg } = await mermaid.render(`nested-label-${direction}`, source);
+          const { svg } = await mermaid.render(`nested-label-${layout}`, source);
           const container = document.createElement('div');
           container.innerHTML = svg;
           document.body.append(container);
@@ -42,21 +42,21 @@ nest child in parent via contains`;
           );
           return { distance, overlapsParentTitle, overlapsChild };
         },
-        { direction, source },
+        { layout, source },
       );
       const { distance, overlapsParentTitle, overlapsChild } = geometry;
-      assert.ok(distance >= 2 && distance <= 6, `${direction} label distance was ${distance}`);
-      assert.equal(overlapsParentTitle, false, direction);
-      assert.equal(overlapsChild, false, direction);
+      assert.ok(distance >= 2 && distance <= 6, `${layout} label distance was ${distance}`);
+      assert.equal(overlapsParentTitle, false, layout);
+      assert.equal(overlapsChild, false, layout);
     }
   });
 });
 
 test('relationships within one attached-note group clear all note outlines', async () => {
   await withMermaidPage(async (page) => {
-    for (const direction of directions) {
+    for (const layout of layouts) {
       const source = `archimate-beta
-direction ${direction}
+layout ${layout}
 element applicationComponent host "Application"
 note first "First note" on host
 note middle "An unrelated note" on host
@@ -65,9 +65,9 @@ relationship association hostToNote host -> first directed
 relationship association noteToHost last -> host directed
 relationship association noteToNote first -> last directed label "Review"`;
       const geometry = await page.evaluate(
-        async ({ direction, source }) => {
+        async ({ layout, source }) => {
           const mermaid = await globalThis.archimateHost;
-          const { svg } = await mermaid.render(`note-lanes-${direction}`, source);
+          const { svg } = await mermaid.render(`note-lanes-${layout}`, source);
           const container = document.createElement('div');
           container.innerHTML = svg;
           document.body.append(container);
@@ -116,7 +116,7 @@ relationship association noteToNote first -> last directed label "Review"`;
           container.remove();
           return { ends, edges, labelOverlapsNote };
         },
-        { direction, source },
+        { layout, source },
       );
       const atRight = ({ right, top, bottom }, [x, y]) => Math.abs(x - right) < 0.1 && y > top && y < bottom;
       const endpoints = [
@@ -126,12 +126,12 @@ relationship association noteToNote first -> last directed label "Review"`;
       ];
       for (const [index, { start, finish, intersectsNote, directed }] of geometry.edges.entries()) {
         const [from, to] = endpoints[index];
-        assert.ok(atRight(geometry.ends[from], start) && atRight(geometry.ends[to], finish), direction);
-        assert.equal(intersectsNote, false, direction);
-        assert.equal(directed, true, direction);
+        assert.ok(atRight(geometry.ends[from], start) && atRight(geometry.ends[to], finish), layout);
+        assert.equal(intersectsNote, false, layout);
+        assert.equal(directed, true, layout);
       }
-      assert.equal(new Set(geometry.edges.map(({ lane }) => lane)).size, 3, direction);
-      assert.equal(geometry.labelOverlapsNote, false, direction);
+      assert.equal(new Set(geometry.edges.map(({ lane }) => lane)).size, 3, layout);
+      assert.equal(geometry.labelOverlapsNote, false, layout);
     }
   });
 });

@@ -1,8 +1,8 @@
-import type { ElkPoint } from 'elkjs/lib/elk.bundled.js';
+import type { Point } from '../architectureLayout.js';
 import { required } from '../invariant.js';
 import type { RouteBundle } from '../orthogonalRouter.js';
 import type { Placement } from './place.js';
-import type { LabelStrategy, RoutedEdge } from './route.js';
+import type { RoutedEdge } from './route.js';
 import {
   compoundLabelInset,
   edgeLabelPadding,
@@ -12,7 +12,7 @@ import {
 } from './shared.js';
 
 // How far along a segment, from its start, other paths run on top of it.
-function coveredFrom(start: ElkPoint, end: ElkPoint, others: readonly (readonly ElkPoint[])[]): number {
+function coveredFrom(start: Point, end: Point, others: readonly (readonly Point[])[]): number {
   const length = Math.hypot(end.x - start.x, end.y - start.y);
   const vertical = start.x === end.x;
   const direction = vertical ? Math.sign(end.y - start.y) : Math.sign(end.x - start.x);
@@ -36,10 +36,10 @@ function coveredFrom(start: ElkPoint, end: ElkPoint, others: readonly (readonly 
 
 // The part of a bundled path that no sibling shares, starting where it leaves the common trunk.
 function unsharedBranch(
-  points: readonly ElkPoint[],
-  siblings: readonly (readonly ElkPoint[])[],
+  points: readonly Point[],
+  siblings: readonly (readonly Point[])[],
   sharedEnd: 'start' | 'end',
-): ElkPoint[] {
+): Point[] {
   const path = sharedEnd === 'start' ? [...points] : points.toReversed();
   const others = sharedEnd === 'start' ? siblings : siblings.map((sibling) => sibling.toReversed());
   for (let index = 1; index < path.length; index++) {
@@ -57,47 +57,26 @@ function unsharedBranch(
   return [...points];
 }
 
-function labelNearRoute(label: PositionedNode, points: readonly ElkPoint[]): boolean {
-  const centreX = label.x + label.width / 2;
-  const centreY = label.y + label.height / 2;
-  return points.some((start, index) => {
-    const end = points[index + 1];
-    if (!end) return false;
-    const horizontal = Math.abs(start.x - end.x) >= Math.abs(start.y - end.y);
-    const along = horizontal ? centreX : centreY;
-    const from = horizontal ? start.x : start.y;
-    const to = horizontal ? end.x : end.y;
-    const across = horizontal
-      ? Math.abs(centreY - (start.y + end.y) / 2) - label.height / 2
-      : Math.abs(centreX - (start.x + end.x) / 2) - label.width / 2;
-    return along >= Math.min(from, to) && along <= Math.max(from, to) && across >= 0 && across <= 8;
-  });
-}
-
 function edgeLabelPosition(
-  points: readonly ElkPoint[],
+  points: readonly Point[],
   metrics: TextMetrics,
   obstacles: readonly PositionedNode[],
-  { hint, hintNearRoute, searchAllSegments }: LabelStrategy,
-): ElkPoint {
+): Point {
   const width = metrics.width + edgeLabelPadding;
   const { height } = metrics;
-  const isClear = ({ x, y }: ElkPoint) =>
+  const isClear = ({ x, y }: Point) =>
     !obstacles.some(
       (box) => x < box.x + box.width && x + width > box.x && y < box.y + box.height && y + height > box.y,
     );
-  if (hint && isClear(hint) && (!hintNearRoute || labelNearRoute({ ...hint, width, height }, points))) {
-    return hint;
-  }
   // Labels beside a route leave short paths and their markers visible.
-  const segments: { start: ElkPoint; end: ElkPoint; length: number }[] = [];
+  const segments: { start: Point; end: Point; length: number }[] = [];
   for (let index = 1; index < points.length; index++) {
     const start = points[index - 1];
     const end = points[index];
     if (start && end) segments.push({ start, end, length: Math.hypot(end.x - start.x, end.y - start.y) });
   }
   segments.sort((a, b) => b.length - a.length);
-  let fallback: ElkPoint | undefined;
+  let fallback: Point | undefined;
   for (const { start, end } of segments) {
     const horizontal = Math.abs(start.x - end.x) >= Math.abs(start.y - end.y);
     const along = horizontal ? 'x' : 'y';
@@ -117,7 +96,6 @@ function edgeLabelPosition(
     fallback ??= nearby[0];
     const nearbyClear = nearby.find(isClear);
     if (nearbyClear) return nearbyClear;
-    if (!searchAllSegments) break;
 
     for (const side of sides) {
       const candidates = obstacles
@@ -137,20 +115,20 @@ function edgeLabelPosition(
 
 export interface PlacedEdge {
   readonly appearance: EdgeAppearance;
-  readonly points: ElkPoint[];
-  readonly labelPosition: ElkPoint | undefined;
+  readonly points: Point[];
+  readonly labelPosition: Point | undefined;
   readonly bundle: RouteBundle | undefined;
 }
 
-export function placeLabels(routed: readonly RoutedEdge[], placement: Placement, architecture: boolean): PlacedEdge[] {
+export function placeLabels(routed: readonly RoutedEdge[], placement: Placement): PlacedEdge[] {
   const labelObstacles = [
     ...placement.notes.map(({ box }) => box),
     ...placement.elements.map(({ appearance, box, compound }) =>
       compound ? { ...box, height: compoundLabelInset + appearance.label.height } : box,
     ),
   ];
-  return routed.map(({ id, appearance, points, label, bundle }) => {
-    const selfLoop = architecture && appearance.relationship.source === appearance.relationship.target;
+  return routed.map(({ id, appearance, points, bundle }) => {
+    const selfLoop = appearance.relationship.source === appearance.relationship.target;
     const siblings = bundle
       ? routed.filter((other) => other.bundle?.id === bundle.id && other.id !== id).map((other) => other.points)
       : [];
@@ -162,9 +140,9 @@ export function placeLabels(routed: readonly RoutedEdge[], placement: Placement,
         ? unsharedBranch(points, siblings, bundle.sharedEnd)
         : points;
     const labelPosition = appearance.label
-      ? edgeLabelPosition(labelPoints, appearance.label, labelObstacles, label)
+      ? edgeLabelPosition(labelPoints, appearance.label, labelObstacles)
       : undefined;
-    if (architecture && labelPosition && appearance.label) {
+    if (labelPosition && appearance.label) {
       labelObstacles.push({
         ...labelPosition,
         width: appearance.label.width + edgeLabelPadding,

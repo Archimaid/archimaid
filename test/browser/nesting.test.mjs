@@ -120,11 +120,14 @@ relationship influence clarification floating -> attached
   });
 }
 
-test('Mermaid renders nested components and connects notes at their visible outlines', () =>
-  checkNestedNotes('direction LR'));
+test('framework layout renders nested components and connects notes at their visible outlines', () =>
+  checkNestedNotes('layout framework'));
 
-test('architecture layout routes across nested frames and connects attached and standalone notes', () =>
-  checkNestedNotes('layout architecture'));
+test('custom layout fallback preserves nested components and visible note outlines', () =>
+  checkNestedNotes('layout custom'));
+
+test('auto layout routes across nested frames and connects attached and standalone notes', () =>
+  checkNestedNotes('layout auto'));
 
 test('top-to-bottom nesting reserves room for the parent title and attached note', async () => {
   const source = `archimate-beta

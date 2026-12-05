@@ -31,7 +31,6 @@ export type {
 } from './archimate/catalogue.js';
 export type {
   ArchiMateAnchor,
-  ArchiMateDirection,
   ArchiMateElement,
   ArchiMateLayout,
   ArchiMateLink,

@@ -5,7 +5,7 @@ const quoted = (value: string): string => JSON.stringify(value).replaceAll('%', 
 
 /** Write a validated diagram model as deterministic, self-contained archimate-beta source. */
 export function serializeArchiMate(model: ArchiMateModel): string {
-  const lines = ['archimate-beta', '  direction ' + model.direction];
+  const lines = ['archimate-beta'];
   if (model.layout !== undefined) lines.push('  layout ' + model.layout);
   for (const [key, value] of [
     ['title', model.title],

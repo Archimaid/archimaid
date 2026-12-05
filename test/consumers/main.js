@@ -2,8 +2,7 @@ import mermaid from 'mermaid';
 import { archimate } from '../../dist/index.js';
 
 const source = `archimate-beta
-  layout graph
-  direction LR
+  layout auto
   element businessRole clerk "Fulfilment clerk"
   element businessProcess fulfil "Fulfil order"
   element applicationService orders "Order management"

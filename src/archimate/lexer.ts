@@ -125,7 +125,6 @@ export const trueLiteral = keyword('TrueLiteral', 'true');
 export const falseLiteral = keyword('FalseLiteral', 'false');
 export const include = keyword('Include', 'include');
 export const exclude = keyword('Exclude', 'exclude');
-export const direction = keyword('Direction', 'direction');
 export const layout = keyword('Layout', 'layout');
 export const element = keyword('Element', 'element');
 export const description = keyword('Description', 'description');
@@ -223,7 +222,6 @@ export const tokens = [
   falseLiteral,
   include,
   exclude,
-  direction,
   layout,
   element,
   description,

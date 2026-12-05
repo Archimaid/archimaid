@@ -9,21 +9,18 @@ import { layoutDiagram } from './render/layout.js';
 import { measureDiagram } from './render/measure.js';
 import { placeDiagram } from './render/place.js';
 import { routeDiagram } from './render/route.js';
-import { usesArchitectureLayout } from './render/shared.js';
 import { browserColour, getSvg } from './render/svg.js';
 import { applyViewport, computeViewport } from './render/viewport.js';
 import { archimatePalettes, resolveDiagramColours, resolveTypography } from './styles.js';
 
-export { resolveElkConstructor } from './render/layout.js';
-
-export async function renderArchiMate(
+export function renderArchiMate(
   model: ArchiMateModel,
   id: string,
   title: string,
   options: Required<ArchiMatePluginOptions>,
   config?: MermaidConfig,
   logger?: ArchiMateLogger,
-): Promise<void> {
+): void {
   const svg = getSvg(id, config);
   const colours = resolveDiagramColours(
     config,
@@ -36,11 +33,11 @@ export async function renderArchiMate(
   const typography = resolveTypography(config?.theme, config?.themeVariables);
   const parents = new Map(model.nesting?.map(({ child, parent }) => [child, parent]));
   const measured = measureDiagram(svg, model, title, typography);
-  const graph = buildLayoutGraph(model, measured, parents);
-  const layout = await layoutDiagram(model, graph, options.maxRowWidth);
-  const placement = placeDiagram(model, layout.root, graph);
-  const routed = routeDiagram({ model, graph, layout, placement, parents, logger });
-  const edges = placeLabels(routed, placement, usesArchitectureLayout(model));
+  const graph = buildLayoutGraph(model, measured);
+  const layout = layoutDiagram(model, graph, options.maxRowWidth);
+  const placement = placeDiagram(layout.root, graph);
+  const routed = routeDiagram({ model, graph, placement, parents, logger });
+  const edges = placeLabels(routed, placement);
   const viewport = computeViewport(layout, edges, measured.title, options.diagramPadding);
   drawDiagram(svg, {
     id,

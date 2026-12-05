@@ -11,7 +11,7 @@ Start the source with `archimate-beta`. Put one declaration on each line. Use th
 
 ```text
 archimate-beta
-  direction LR
+  layout auto
   accTitle: Order management
   accDescr: The order management suite contains a billing component.
 
@@ -31,13 +31,13 @@ Shared model and view APIs below require Archimaid 0.3.0 or later. All three sou
 
 For shared semantic models, start each source with `archimate-model-beta` and use `validateArchiMateModel([{ file, source, lineOffset? }, ...])` from `archimaid/language`. Resolve all model sources together. Elements, descriptions, links, typed properties and relationships may refer across files. The API returns elements and relationships without diagram presentation, and file-aware diagnostics with `related` locations for duplicate IDs. It retains original declaration spans for elements, relationships, descriptions and links; `sources.properties` maps target ID then property key to statement/target/key/value spans. Use explicit relationship IDs for durable identity; generated shorthand collision suffixes may change with source order.
 
-Do not put layout, direction, diagram metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Existing self-contained diagrams still use `archimate-beta`.
+Do not put layout, diagram metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Existing self-contained diagrams still use `archimate-beta`.
 
 ## Curated views (experimental)
 
 Use `resolveArchiMateView(validatedSemanticModel, { file, source, lineOffset? })` from `archimaid/language` with an `archimate-view-beta` source. Get the semantic model from `validateArchiMateModel` first. `include crm, sales` selects canonical elements; repeated includes are idempotent. Relationships between included endpoints appear automatically; `exclude relationshipId` hides a visible one. Unknown/non-visible exclusions and repeated exclusions fail validation. Use top-level `include query "<expression>"` for dynamic element selection.
 
-`include suite { … }` nests child includes, using the existing relationship inference and nesting rules; use `nest crm in suite via contains_crm` to choose an explicit meaning when necessary. Include blocks accept include, note and nest statements. Views own notes, layout, direction, accessibility metadata, nesting and positions. They cannot redefine elements, relationships, properties, descriptions or links (`INVALID_VIEW_STATEMENT`). Missing selection references produce `INVALID_VIEW_REFERENCE`. Notes must not reuse any canonical ID and may anchor only on selected elements. The resolver returns the existing diagram model without changing shared definitions, plus file-aware diagnostics and include/exclude and presentation source maps. Dynamic selector spans are available in `sources.queries`.
+`include suite { … }` nests child includes, using the existing relationship inference and nesting rules; use `nest crm in suite via contains_crm` to choose an explicit meaning when necessary. Include blocks accept include, note and nest statements. Views own notes, layout, accessibility metadata, nesting and positions. They cannot redefine elements, relationships, properties, descriptions or links (`INVALID_VIEW_STATEMENT`). Missing selection references produce `INVALID_VIEW_REFERENCE`. Notes must not reuse any canonical ID and may anchor only on selected elements. The resolver returns the existing diagram model without changing shared definitions, plus file-aware diagnostics and include/exclude and presentation source maps. Dynamic selector spans are available in `sources.queries`.
 
 Use `serializeArchiMate(resolvedView.model)` from `archimaid/language` to produce a self-contained `archimate-beta` diagram for validation and rendering. Supply a validated semantic model explicitly; Mermaid cannot resolve a view source on its own.
 
@@ -55,7 +55,7 @@ archimate-model-beta
 archimate-view-beta
   include query "type = applicationComponent and property.critical = true"
   include sales
-  layout architecture
+  layout auto
 ```
 
 ## Typed properties and query expressions
@@ -66,11 +66,10 @@ Dynamic views use `include query "type = applicationComponent and property.criti
 
 ## Layout
 
-- Omit `layout` and `direction` to use architecture layout by default, or select it explicitly with `layout architecture`. Occupied rows follow Strategy, Business, Application, Technology (including Physical), and Implementation & Migration. Relationships guide the placement of connected elements within and across layers. Motivation sits at the top, near the chains it connects to.
-- Use `layout framework` for the same layer order with fixed Passive Structure, Behavior, and Active Structure columns from left to right and Motivation on the far right. Only occupied rows and columns take up space.
-- Architecture and framework layouts preserve nesting. A parent with its own layer determines its container's placement. Groups without their own layer that contain elements from multiple layers are placed separately.
-- Use `layout graph` for relationship-driven placement. Graph layout accepts `direction TB`, `BT`, `LR`, or `RL` and defaults to `TB`. A `direction` declaration on its own selects graph layout. An explicit `layout` declaration takes precedence.
-- `layout custom` pins elements with a `positions { … }` block at the end of the diagram: `id at x y [size WxH]` in 20-pixel grid units, nested elements relative to their parent, and `source connector target from T to B` or `relationshipId from T to B` to choose relationship sides. Unpositioned elements fall back to architecture layout; top-level elements warn while nested elements do not.
+- Omit `layout` to use auto layout by default, or select it explicitly with `layout auto`. Occupied rows follow Strategy, Business, Application, Technology (including Physical), and Implementation & Migration. Relationships guide the placement of connected elements within and across layers. Motivation sits at the top, near the chains it connects to.
+- Use `layout framework` for fixed layer rows in the same order as auto layout, and aspect columns: Passive Structure, Behavior, and Active Structure from left to right, with Motivation on the far right. Only occupied rows and columns take up space.
+- Auto and framework layouts preserve nesting. A parent with its own layer determines its container's placement. Groups without their own layer that contain elements from multiple layers are placed separately.
+- `layout custom` pins elements with a `positions { … }` block at the end of the diagram: `id at x y [size WxH]` in 20-pixel grid units, nested elements relative to their parent, and `source connector target from T to B` or `relationshipId from T to B` to choose relationship sides. Unpositioned elements fall back to auto layout; top-level elements warn while nested elements do not.
 - When reading a diagram, skip the `positions` block; it holds layout only. When adding an element, a position is optional. When removing or renaming an element, also remove or rename its lines in `positions`. Do not add anchors to fix a rendering; leave routing to the engine.
 
 ## Element types
@@ -149,7 +148,7 @@ Use these keys after `element`. Descriptions and relationship connectors are in 
 - Nest elements by declaring them inside a block: `element <type> <id> "Name" {`, child declarations on their own lines, and `}` on its own line. Blocks can be nested and hold elements, descriptions, relationships, notes, `nest` and `click`, but not diagram settings. Nesting needs no relationship. When exactly one relationship between parent and child supports nesting, the enclosure represents it and its line is hidden; otherwise the nesting is visual only. Composition, aggregation, assignment, realization, and access point from parent to child. Specialization points from child to parent.
 - `nest <child> in <parent>` is the line form of a block. Add `via <relationship-id>` when several relationships between the pair support nesting. Each child has at most one visual parent, and nesting must be acyclic.
 - Use `click <element-id> href "<url>"` to link an element, optionally followed by a quoted tooltip and a target (`_blank`, `_self`, `_parent`, `_top`). URLs must be http, https, mailto or relative. Without a tooltip, hovering shows the element's `description`.
-- Use `note <id> "Text"` for a standalone annotation or append `on <element-id>` to attach it above a declared element (below it in `direction BT`). Notes can be either endpoint of any supported relationship type. Keep architectural meaning in the ArchiMate elements and their relationships.
+- Use `note <id> "Text"` for a standalone annotation or append `on <element-id>` to attach it above a declared element. Notes can be either endpoint of any supported relationship type. Keep architectural meaning in the ArchiMate elements and their relationships.
 - The renderer uses the default notation for 60 element types and 11 relationship types. The current feature boundary covers direct endpoints, nested elements, and notes. Junctions, relationships used as endpoints, alternate notation, viewpoint tooling, and model exchange remain future work.
 
 ## Check and render
@@ -161,6 +160,6 @@ Validation covers syntax, declared endpoints, supported element and relationship
 For SVG rendering from the checkout, install Playwright Chromium with `npx playwright install chromium` if needed, then run `npm run render -- diagram.mmd diagram.svg`. Inspect layout and labels before sharing the SVG. For browser integration, use the Mermaid peer version in `package.json` and call `await mermaid.registerExternalDiagrams([archimate])` with `archimate` imported from `archimaid` before rendering. Use the exported SVG in Markdown hosts without custom diagram registration.
 
 - [Order management](../../examples/order-management.mmd) models assignment, realization, serving, and read access.
-- Cross-layer relationships shows architecture layout and nested claims processing. [Source](../../examples/cross-layer-relationships.mmd) · [SVG](../../examples/cross-layer-relationships.svg)
+- Cross-layer relationships shows auto layout and nested claims processing. [Source](../../examples/cross-layer-relationships.mmd) · [SVG](../../examples/cross-layer-relationships.svg)
 - [Nested components](../../examples/nested-components.mmd) shows composition, attached and standalone notes, and cross-boundary connections.
 - [Notation preview](../../examples/element-preview.svg) shows the supported symbols and line styles.
