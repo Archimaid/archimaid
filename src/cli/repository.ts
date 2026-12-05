@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { open, realpath, rename, rm } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, posix, resolve } from 'node:path';
+import {
+  ArchiMateQueryError,
+  impactArchiMate,
+  queryArchiMate,
+  searchArchiMate,
+  traverseArchiMate,
+} from '../repository/intelligence.js';
+import type { ArchiMateSearchOptions, ArchiMateTraversalOptions } from '../repository/intelligence.js';
 import { serializeArchiMate } from '../archimate/serialize.js';
 import { loadArchiMateRepository, repositoryError } from '../repository/load.js';
 import type { ArchiMateRepositoryResult } from '../repository/load.js';
@@ -114,5 +122,59 @@ export async function compileRepositoryView(
   print(finalReport, format, output === '-');
   if (output === '-') process.stdout.write(source);
   else if (format === 'text') console.log(output);
+  return 0;
+}
+
+export async function inspectRepository(
+  action: 'search' | 'query' | 'dependencies' | 'impact',
+  input: string,
+  argument: string | undefined,
+  format: OutputFormat,
+  search: ArchiMateSearchOptions,
+  traversal: ArchiMateTraversalOptions,
+): Promise<number> {
+  const loaded = await loadArchiMateRepository(input);
+  const report = reportFor(loaded);
+  if (!loaded.repository) {
+    print(report, format);
+    return 1;
+  }
+  let results: unknown;
+  try {
+    const index = loaded.repository.index;
+    switch (action) {
+      case 'search':
+        results = searchArchiMate(index, search);
+        break;
+      case 'query':
+        results = queryArchiMate(index, argument ?? '', { ...(search.kind && { kind: search.kind }) });
+        break;
+      case 'dependencies':
+        results = traverseArchiMate(index, argument ?? '', traversal);
+        break;
+      case 'impact':
+        results = impactArchiMate(index, argument ?? '', traversal);
+        break;
+    }
+  } catch (error) {
+    if (!(error instanceof ArchiMateQueryError) && !(error instanceof RangeError) && !(error instanceof TypeError))
+      throw error;
+    const diagnostic = repositoryError(
+      '<' + action + '>',
+      error instanceof ArchiMateQueryError ? 'INVALID_QUERY' : 'INVALID_ANALYSIS',
+      error.message,
+    );
+    const located =
+      error instanceof ArchiMateQueryError
+        ? { ...diagnostic, column: error.column, endColumn: error.column }
+        : diagnostic;
+    print({ ...report, files: [], diagnostics: [...report.diagnostics, located] }, format);
+    return 1;
+  }
+  if (format === 'json') console.log(JSON.stringify({ results, diagnostics: report.diagnostics }, null, 2));
+  else {
+    print({ files: [], diagnostics: report.diagnostics }, format);
+    console.log(JSON.stringify(results, null, 2));
+  }
   return 0;
 }

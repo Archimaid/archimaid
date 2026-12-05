@@ -14,6 +14,21 @@ export function serializeArchiMate(model: ArchiMateModel): string {
   ] as const) {
     if (value !== undefined) lines.push('  ' + key + ': ' + quoted(value));
   }
+  const properties = (
+    id: string,
+    values: Readonly<Record<string, import('./model.js').ArchiMatePropertyValue>> | undefined,
+  ): void => {
+    for (const [key, value] of Object.entries(values ?? {}).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+      lines.push(
+        '  property ' +
+          id +
+          ' ' +
+          key +
+          ' ' +
+          (typeof value === 'string' ? quoted(value) : Object.is(value, -0) ? '-0' : String(value)),
+      );
+    }
+  };
   for (const element of model.elements) {
     lines.push('  element ' + element.type + ' ' + element.id + ' ' + quoted(element.name));
     if (element.description !== undefined)
@@ -30,6 +45,7 @@ export function serializeArchiMate(model: ArchiMateModel): string {
       );
     }
   }
+  for (const element of model.elements) properties(element.id, element.properties);
   for (const relationship of model.relationships) {
     lines.push(
       '  relationship ' +
@@ -45,6 +61,7 @@ export function serializeArchiMate(model: ArchiMateModel): string {
         (relationship.label !== undefined ? ' label ' + quoted(relationship.label) : ''),
     );
   }
+  for (const relationship of model.relationships) properties(relationship.id, relationship.properties);
   for (const note of model.notes ?? []) {
     lines.push('  note ' + note.id + ' ' + quoted(note.text) + (note.on !== undefined ? ' on ' + note.on : ''));
   }

@@ -11,7 +11,7 @@ import {
   type OutputFormat,
   type ReportOutput,
 } from './cli/report.js';
-import { compileRepositoryView, validateRepository } from './cli/repository.js';
+import { compileRepositoryView, inspectRepository, validateRepository } from './cli/repository.js';
 import { collectSources, stdinName } from './cli/sources.js';
 import { validateArchiMate } from './language.js';
 import type { ArchiMateBackground } from './index.js';
@@ -21,6 +21,9 @@ const usage = `Usage:
   archimaid render [--theme default|base|dark|forest|neutral] [--background theme|transparent] <input.mmd|-> <output.svg>
   archimaid repository validate [--format text|json|github] <directory|archimaid.json>
   archimaid repository compile [--format text|json|github] <directory|archimaid.json> <view-relative-path> <output.mmd|->
+  archimaid repository search [--kind element|relationship|all] [--text text] [--type type] [--layer layer] <repository>
+  archimaid repository query [--kind element|relationship|all] <repository> <expression>
+  archimaid repository dependencies|impact [--direction incoming|outgoing|both] [--depth n] [--relationship-type type] <repository> <element-id>
   archimaid --version
   archimaid --help
 
@@ -110,6 +113,13 @@ async function main(args: readonly string[]): Promise<number> {
       format: { type: 'string' },
       theme: { type: 'string' },
       background: { type: 'string' },
+      kind: { type: 'string' },
+      text: { type: 'string' },
+      type: { type: 'string' },
+      layer: { type: 'string' },
+      direction: { type: 'string' },
+      depth: { type: 'string' },
+      'relationship-type': { type: 'string', multiple: true },
     },
   });
   if (values.help) {
@@ -124,11 +134,63 @@ async function main(args: readonly string[]): Promise<number> {
     return 0;
   }
   const [command, ...inputs] = positionals;
+  const filtering =
+    values.kind !== undefined || values.text !== undefined || values.type !== undefined || values.layer !== undefined;
+  const traversing =
+    values.direction !== undefined || values.depth !== undefined || values['relationship-type'] !== undefined;
+  if (command !== 'repository' && (filtering || traversing))
+    throw new UsageError('Search and traversal options apply to repository intelligence commands only.');
   if (command === 'repository') {
     if (values.theme !== undefined || values.background !== undefined)
       throw new UsageError('--theme and --background apply to render only.');
     const format = oneOf('format', values.format, outputFormats) ?? 'text';
     const [action, input, view, output, ...extra] = inputs;
+    if (
+      action !== 'search' &&
+      action !== 'query' &&
+      action !== 'dependencies' &&
+      action !== 'impact' &&
+      (filtering || traversing)
+    )
+      throw new UsageError('Search and traversal options apply to repository intelligence commands only.');
+    if (
+      (action === 'search' || action === 'query' || action === 'dependencies' || action === 'impact') &&
+      input !== undefined &&
+      output === undefined
+    ) {
+      if ((action === 'search' && view !== undefined) || (action !== 'search' && view === undefined))
+        throw new UsageError(
+          'Search needs one repository; query/analysis need a repository and expression or element ID.',
+        );
+      if ((action === 'search' || action === 'query') && traversing)
+        throw new UsageError('Traversal options apply to dependencies and impact only.');
+      if ((action === 'dependencies' || action === 'impact') && filtering)
+        throw new UsageError('Search options apply to search and query only.');
+      if (action === 'query' && (values.text !== undefined || values.type !== undefined || values.layer !== undefined))
+        throw new UsageError('Query accepts --kind; put other filters in the query expression.');
+      const kind = oneOf('kind', values.kind, ['element', 'relationship', 'all'] as const);
+      const direction = oneOf('direction', values.direction, ['incoming', 'outgoing', 'both'] as const);
+      const depth = values.depth === undefined ? undefined : Number(values.depth);
+      if (depth !== undefined && (!Number.isSafeInteger(depth) || depth < 0))
+        throw new UsageError('--depth must be a nonnegative safe integer.');
+      return inspectRepository(
+        action,
+        input,
+        view,
+        format,
+        {
+          ...(kind && { kind }),
+          ...(values.text !== undefined && { text: values.text }),
+          ...(values.type !== undefined && { type: values.type }),
+          ...(values.layer !== undefined && { layer: values.layer }),
+        },
+        {
+          ...(direction && { direction }),
+          ...(depth !== undefined && { depth }),
+          ...(values['relationship-type'] && { relationshipTypes: values['relationship-type'] }),
+        },
+      );
+    }
     if (action === 'validate' && input !== undefined && view === undefined) return validateRepository(input, format);
     if (
       action === 'compile' &&
