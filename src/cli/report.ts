@@ -1,13 +1,18 @@
-import type { ArchiMateDiagnostic } from '../language.js';
+import type { ArchiMateDiagnostic, ArchiMateSourceRange } from '../language.js';
 
 export const outputFormats = ['text', 'json', 'github'] as const;
 export type OutputFormat = (typeof outputFormats)[number];
 
-export type FileDiagnostic = ArchiMateDiagnostic & { readonly file: string };
+export type FileDiagnostic = Omit<ArchiMateDiagnostic, 'code'> & {
+  readonly code: string;
+  readonly file: string;
+  readonly related?: readonly (ArchiMateSourceRange & { readonly file: string })[];
+};
 
 export interface CheckedFile {
   readonly file: string;
   readonly diagrams: number;
+  readonly kind?: 'model' | 'view';
   readonly errors: number;
 }
 
@@ -21,15 +26,24 @@ export interface ReportOutput {
   readonly stderr: string[];
 }
 
+function diagnosticMessage(diagnostic: FileDiagnostic): string {
+  return (
+    diagnostic.message +
+    (diagnostic.related ?? [])
+      .map(({ file, line, column }) => ' Related: ' + file + ':' + String(line) + ':' + String(column) + '.')
+      .join('')
+  );
+}
+
 function textReport({ files, diagnostics }: ValidationReport): ReportOutput {
   return {
     stderr: diagnostics.map(
-      ({ file, line, column, severity, message }) =>
-        `${file}:${line}:${column}: ${severity === 'warning' ? 'warning: ' : ''}${message}`,
+      (diagnostic) =>
+        `${diagnostic.file}:${diagnostic.line}:${diagnostic.column}: ${diagnostic.severity === 'warning' ? 'warning: ' : ''}${diagnosticMessage(diagnostic)}`,
     ),
     stdout: files
       .filter(({ errors }) => errors === 0)
-      .map(({ file }) => `${file}: diagram syntax and structure checks passed`),
+      .map(({ file, kind }) => `${file}: ${kind ?? 'diagram'} syntax and structure checks passed`),
   };
 }
 
@@ -41,7 +55,8 @@ const escapeProperty = (text: string): string => escapeData(text).replaceAll(':'
 function githubReport({ diagnostics }: ValidationReport): ReportOutput {
   return {
     stderr: [],
-    stdout: diagnostics.map(({ file, line, column, endLine, endColumn, severity, code, message }) => {
+    stdout: diagnostics.map((diagnostic) => {
+      const { file, line, column, endLine, endColumn, severity, code } = diagnostic;
       const properties = [
         `file=${escapeProperty(file)}`,
         `line=${line}`,
@@ -50,7 +65,7 @@ function githubReport({ diagnostics }: ValidationReport): ReportOutput {
         `endColumn=${endColumn}`,
         `title=${escapeProperty(code)}`,
       ];
-      return `::${severity} ${properties.join(',')}::${escapeData(message)}`;
+      return `::${severity} ${properties.join(',')}::${escapeData(diagnosticMessage(diagnostic))}`;
     }),
   };
 }

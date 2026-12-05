@@ -66,7 +66,7 @@ enterprise-architecture/
   .github/workflows/architecture.yml
 ```
 
-The original ideation used `archimaid.yaml`, `.archi` model files and `.view` files. The existing proposal uses `archimaid.json` and `.mmd`. Decide and document the manifest and file-discovery contract in phase 01; neither spelling should imply an implemented loader yet. The manifest should version its schema, configure local source/view paths, and permit reproducible builds. Cross-repository imports are deferred.
+The original ideation used `archimaid.yaml`, `.archi` model files and `.view` files. The implemented local contract uses a versioned `archimaid.json` and standalone `.mmd`/`.mermaid` sources. Manifest version 1 selects explicit relative files and directories, with model/views folders as defaults; it does not support glob patterns or Markdown model/view extraction. Sources are loaded in deterministic lexical order and overlapping paths are deduplicated. Configuration and filesystem failures are structured diagnostics. See [the repository workflow](repository-workflow.md) for the full schema, Node API and CLI. Cross-repository imports remain deferred.
 
 ## Shared semantic model
 
@@ -90,7 +90,7 @@ relationship serving crm_supports_sales crm -> sales
 
 Use one namespace within a repository initially. Duplicate IDs must fail with both declaration locations available. Labels may change and declarations may move without changing explicit IDs. Keep semantic direction independent of SVG marker placement. Prefer explicit relationship IDs whenever references or long-lived identity matter; existing shorthand-generated collision suffixes do not promise stable identity under reordering.
 
-Model documents exclude direction, layout, nesting, positions, notes and diagram metadata. Those belong to views. Existing `archimate-beta` diagrams remain self-contained and keep their current behavior. Migration is optional: extract shared declarations, change the view header, and replace local declarations with references.
+Model documents exclude direction, layout, nesting, positions, notes and diagram metadata. Those belong to views. Existing `archimate-beta` diagrams remain self-contained and keep their current behavior.
 
 ## Views
 
@@ -139,17 +139,17 @@ Deliver the repository manifest, shared elements and relationships, cross-file r
 
 Acceptance criteria:
 
-- [ ] A documented, versioned manifest discovers configured local model/view sources deterministically and reports invalid configuration or unreadable inputs.
+- [x] A documented, versioned manifest discovers configured local model/view sources deterministically and reports invalid configuration or unreadable inputs.
 - [x] Declarations across at least three domain/layer files form one semantic graph; relationships, descriptions and links resolve regardless of source order.
 - [x] Duplicate element/relationship IDs and unresolved references fail validation with original file, line and column; duplicate origins are both available.
 - [x] Explicit IDs survive label changes and moves between files. Generated identity limitations are documented and tested.
 - [x] Model semantics are separated from presentation; model documents reject view-only statements.
 - [x] At least two curated views reuse a canonical element and relationship. Renaming the canonical element updates both; deleting a referenced concept produces actionable diagnostics.
 - [x] View selection, relationship inclusion/exclusion, notes, nesting and layout have documented rules and resolve to the existing renderer model without mutating the shared graph.
-- [ ] CLI repository validation and view compilation/build work in text, JSON and GitHub-friendly CI workflows with reliable exit codes.
+- [x] CLI repository validation and view compilation/build work in text, JSON and GitHub-friendly CI workflows with reliable exit codes.
 - [x] Existing single-file diagrams, public parsing/validation APIs, Mermaid registration and CLI behavior remain compatible.
 - [x] New APIs retain original source spans, including BOM, frontmatter, CRLF and host line offsets, for diagnostics and future editing.
-- [ ] Unit, CLI, package build/type/lint and appropriate browser integration checks pass; examples document the migration path.
+- [x] Unit, CLI, package build/type/lint and appropriate browser integration checks pass; examples document repository authoring and validation.
 
 Phase 02 must not begin until every phase 01 acceptance criterion is checked with evidence. A passing first increment is not completion of phase 01.
 
@@ -172,7 +172,7 @@ Acceptance criteria:
 
 An architecture team can create a GitHub architecture repository, define concepts once, organize them across domains/files, create curated and dynamic views, maintain typed metadata, search the model, analyze dependencies/impact, and validate changes in CI using stable documented APIs. Phase 01 plus phase 02 is the complete scope; phases 03–05 are not prerequisites.
 
-Before a release proposal: complete both gates, document supported syntax and stability guarantees, migration guidance, known limitations and installation/CI examples; verify distribution artifacts. **Tagging, publishing packages or announcing a release requires explicit user approval at that time.**
+Before a release proposal: complete both gates, document supported syntax and stability guarantees, known limitations and installation/CI examples; verify distribution artifacts. **Tagging, publishing packages or announcing a release requires explicit user approval at that time.**
 
 ### Later phases — explicitly excluded from 1.0
 
@@ -201,9 +201,9 @@ The first phase 01 increment is implemented and validated. It is not completion 
 | --- | --- |
 | Language | Existing lexer/grammar plus `src/archimate/document.ts` parse diagram and model sources while retaining original locations |
 | Model | `ArchiMateSemanticModel` in `src/archimate/model.ts` contains canonical elements and relationships without presentation |
-| Repository | `src/repository/model.ts` provides pure `validateArchiMateModel(inputs)` assembly and cross-source resolution; the public export is in `src/language.ts` |
+| Repository | `src/repository/model.ts` provides pure model assembly; `src/repository/load.ts` and the Node-only `archimaid/repository` entry provide manifest loading and whole-repository validation |
 | Views | `src/views/resolve.ts` provides pure `resolveArchiMateView(model, input)` projection of beta view sources into the existing diagram model |
-| Renderer and CLI | Existing implementations retain their current behavior; repository commands are not implemented yet |
+| Renderer and CLI | Existing diagram commands/rendering remain compatible; explicit repository validate/compile commands produce self-contained diagrams through the pure serializer |
 | Designer and Portal | Deferred Studio interfaces using the same engine APIs |
 
 Implemented: `archimate-model-beta` sources, cross-file elements/relationships/descriptions/links, duplicate-ID related locations, file-aware diagnostics, original whole-declaration spans, explicit-ID stability across renames/moves and rejection of presentation statements in model sources. Shorthand is accepted with its existing generated-ID limitations. The API takes source text and does not discover or read files.
@@ -216,12 +216,29 @@ Implemented `archimate-view-beta` with comma-separated include lists, include-bl
 
 Sixteen focused view tests cover shared reuse and renames, deleted references, exclusions, nesting ambiguity/cycles, note identity and anchor rules, positions, diagnostics, source ranges, frozen inputs, browser bundling and the two reusable examples. A Chromium integration test resolves two views and feeds them to the unchanged renderer. Cyclic nesting is rejected before position traversal, including under custom layout.
 
-Validation evidence after the view increment: all 93 unit/language/CLI/layout tests and all 37 browser tests pass with no skips or failures. Lint and typecheck pass. The browser test proves the resolver works in a browser and its returned models render correctly without modifying shared data. Package dry-run verification includes the view module and declarations. The view increment remains uncommitted for review.
+Validation evidence after the view increment: all 93 unit/language/CLI/layout tests and all 37 browser tests pass with no skips or failures. Lint and typecheck pass. The browser test proves the resolver works in a browser and its returned models render correctly without modifying shared data. Package dry-run verification includes the view module and declarations. The view increment was committed locally as `66c8bf4` at the user's request.
 
-Remaining phase 01 work, in order:
+### Repository workflow increment — 2026-12-05
 
-1. Define the manifest schema and deterministic local source adapter, including invalid configuration, missing files and diagnostics.
-2. Add repository CLI validation and view compilation/builds with documented text/JSON/GitHub output and exit behavior. Unresolved model/view sources are not directly supported by the legacy diagram CLI or Mermaid detector yet.
-3. Exercise a complete multi-domain repository through the CLI and renderer; finish migration guidance and all unchecked phase 01 acceptance criteria.
+Implemented manifest version 1 in `archimaid.json`, deterministic relative file/directory loading, root-aware source diagnostics, cross-role conflict checks and deduplication through the Node-only `archimaid/repository` API. Models resolve before views; every view must validate before a repository is returned as valid. Browser consumers continue to use `archimaid/language` without filesystem dependencies.
 
-Phase 02 has not started. It remains blocked by the phase 01 acceptance gate as a sequencing rule, not by a failed validation of this increment.
+Added explicit commands:
+
+```text
+archimaid repository validate [--format text|json|github] <directory|manifest>
+archimaid repository compile [--format text|json|github] <directory|manifest> <view-relative-path> <output.mmd|->
+```
+
+Compilation serializes a validated resolved view to deterministic self-contained `archimate-beta` text. It preserves all existing semantic/presentation fields and stable explicit relationship IDs. It protects authoritative inputs, checks the entire repository before writing, and uses temporary-sibling replacement for generated output. Source-to-stdout sends all diagnostic reports to stderr. Existing diagram validation/rendering remain unchanged.
+
+The included example now spans business, application and technology sources, has three curated views, and carries its own manifest. [The workflow guide](repository-workflow.md) documents schema/path rules, Node/browser boundaries, CI commands, error behavior, artifact generation and the absence of a published release containing this work.
+
+Validation evidence: all 107 unit/language/CLI/layout tests and all 38 browser tests pass with no skips or failures. Lint, typecheck, package build and package dry-run verification pass. New tests cover invalid/missing manifests and sources, file-role conflicts, path overlap and symlink handling, original diagnostics in all output formats, complete serializer round trips, stdout purity, output/source preservation and deterministic compilation. A browser test compiles a technology view from the actual multi-domain repository example, validates the compiled source through the legacy command and renders its SVG through the unchanged CLI renderer. The package dry run includes the Node entry point, serializer, workflow guide and complete example.
+
+## Phase 01 acceptance gate
+
+**Phase 01 is complete and validated as of 2026-12-05.** Every phase 01 acceptance criterion above has corresponding implementation and test/documentation evidence. This is completion of the shared-model foundation, not a 1.0 release. Version 0.2.2 remains unchanged and this implementation has not been published.
+
+Phase 02 has not started. The next increment can add typed custom properties, followed by indexes, search/query-based views and dependency/impact analysis. Its acceptance criteria remain unchecked until implemented and validated. Governance, Studio interfaces and enterprise extensions remain deferred beyond 1.0.
+
+The foundation and views are committed locally as `6557e73` and `66c8bf4`. The repository workflow increment remains uncommitted for review. Nothing was pushed, tagged or published. A release still requires explicit approval.

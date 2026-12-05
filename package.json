@@ -34,6 +34,8 @@
     "dist/",
     "examples/*.mmd",
     "examples/*.svg",
+    "examples/shared-model/",
+    "docs/repository-workflow.md",
     "skills/archimaid/SKILL.md",
     "docs/reference.md",
     "FOUNDATION.md",
@@ -47,6 +49,10 @@
     "./language": {
       "types": "./dist/language.d.ts",
       "import": "./dist/language.js"
+    },
+    "./repository": {
+      "types": "./dist/repository.d.ts",
+      "import": "./dist/repository.js"
     },
     "./bundle": {
       "types": "./dist/index.d.ts",

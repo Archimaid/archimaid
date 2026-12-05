@@ -311,7 +311,7 @@ The result has `{ model, sources, diagnostics }`. `model` is an `ArchiMateSemant
 
 `sources.elements`, `.relationships`, `.descriptions` and `.links` map IDs to whole declaration spans, each with `file`, line/column ranges and original UTF-16 offsets. Descriptions and links can originate in different files from their element. `lineOffset` affects reported lines, not offsets into the supplied text. BOM, frontmatter and CRLF remain accounted for.
 
-Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The CLI does not yet load model repositories. Manifests and repository commands remain phase 01 work; typed properties, queries and impact analysis are phase 02. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
+Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The repository CLI loads these model sources through a versioned manifest; typed properties, queries and impact analysis are phase 02. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
 
 ### Curated views (phase 01, experimental)
 
@@ -355,7 +355,19 @@ Views allow existing titles, accessibility metadata, direction, layout, notes, `
 
 The result has `{ model, sources, diagnostics }`. `model` is the existing renderable `ArchiMateModel`, with a new container and arrays that share readonly canonical entities. It and `sources` are omitted on errors. Diagnostics include the view's `file` and original ranges. `sources.includes` and `.excludes` map IDs to their first reference spans with `file` and UTF-16 offsets; `.notes`, `.positions`, `.anchors` and optional `.positionsBlock` retain their existing detailed source-map shapes. Offsets refer to the supplied source, including BOM, frontmatter and CRLF; `lineOffset` affects reported lines only.
 
-See the two reusable examples under `examples/shared-model/views/`. Repository discovery, CLI compilation and direct Mermaid loading of unresolved view sources remain future phase 01 work. The resolver is browser-independent; Studio and other hosts can use the same API. A Mermaid host still requires a self-contained diagram or an integration that passes the resolved model to the renderer.
+See the two reusable examples under `examples/shared-model/views/`. Repository discovery and CLI compilation are available through the repository commands below. Mermaid still does not directly load unresolved view sources. The resolver is browser-independent; Studio and other hosts can use the same API. A Mermaid host still requires a self-contained diagram or an integration that passes the resolved model to the renderer.
+
+### Local architecture repositories
+
+A versioned `archimaid.json` selects canonical model files and curated views. The Node-only adapter is exported as `loadArchiMateRepository` from `archimaid/repository`; browser hosts keep using the text-based APIs from `archimaid/language`. `serializeArchiMate` turns a validated diagram model into deterministic self-contained source.
+
+```sh
+node dist/cli.js repository validate examples/shared-model --format github
+node dist/cli.js repository compile examples/shared-model views/sales-landscape.mmd /tmp/sales.mmd
+node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
+```
+
+These commands are available in this source checkout after building; they have not been published yet. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior, CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
 
 ## Coverage
 
