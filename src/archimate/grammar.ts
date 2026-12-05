@@ -22,6 +22,7 @@ import {
   label,
   layout,
   metadata,
+  modelHeader,
   nest,
   newline,
   note,
@@ -56,6 +57,16 @@ class ArchiMateParser extends CstParser {
       ERR_MSG:
         'Expected a new line or an ArchiMate declaration (layout, direction, element, description, relationship, connector, note, nest, click, positions, or metadata).',
     });
+  });
+
+  readonly modelDocument = this.RULE('modelDocument', () => {
+    this.MANY(() => this.CONSUME(newline));
+    this.CONSUME(modelHeader, { ERR_MSG: 'Expected the "archimate-model-beta" model header.' });
+    this.MANY2(() => {
+      this.CONSUME2(newline);
+      this.OPTION(() => this.SUBRULE(this.statement));
+    });
+    this.CONSUME(EOF, { ERR_MSG: 'Expected a new line or an ArchiMate model declaration.' });
   });
 
   private readonly statement = this.RULE('statement', () => {
@@ -372,6 +383,10 @@ class DeclarationVisitor extends BaseVisitor {
     });
   }
 
+  modelDocument(ctx: Context): Declaration[] {
+    return this.document(ctx);
+  }
+
   statement(ctx: Context): Declaration | Declaration[] {
     const child = Object.values(ctx)[0]?.[0];
     if (!child || !('children' in child)) throw new Error('Incomplete ArchiMate statement.');
@@ -521,9 +536,9 @@ const visitor = new DeclarationVisitor();
 
 export type GrammarResult = { readonly declarations: Declaration[] } | { readonly syntaxError: IRecognitionException };
 
-export function parseDeclarations(input: IToken[]): GrammarResult {
+export function parseDeclarations(input: IToken[], kind: 'diagram' | 'model' = 'diagram'): GrammarResult {
   parser.input = input;
-  const tree = parser.document();
+  const tree = kind === 'model' ? parser.modelDocument() : parser.document();
   const syntaxError = parser.errors[0];
   if (syntaxError) return { syntaxError };
   const declarations = visitor.visit(tree);

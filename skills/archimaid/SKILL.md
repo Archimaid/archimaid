@@ -23,6 +23,12 @@ archimate-beta
   note review "Confirm retry behaviour" on suite
 ```
 
+## Shared model sources (experimental)
+
+For shared semantic models, start each source with `archimate-model-beta` and use `validateArchiMateModel([{ file, source, lineOffset? }, ...])` from `archimaid/language`. Resolve all model sources together. Elements, descriptions, links and relationships may refer across files. The API returns elements and relationships without diagram presentation, and file-aware diagnostics with `related` locations for duplicate IDs. It retains original declaration spans for elements, relationships, descriptions and links. Use explicit relationship IDs for durable identity; generated shorthand collision suffixes may change with source order.
+
+Do not put layout, direction, metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Repository manifests, reusable views and repository commands are not implemented yet; properties and query views follow in phase 02. Existing self-contained diagrams still use `archimate-beta`.
+
 ## Layout
 
 - Omit `layout` and `direction` to use architecture layout by default, or select it explicitly with `layout architecture`. Occupied rows follow Strategy, Business, Application, Technology (including Physical), and Implementation & Migration. Relationships guide the placement of connected elements within and across layers. Motivation sits at the top, near the chains it connects to.

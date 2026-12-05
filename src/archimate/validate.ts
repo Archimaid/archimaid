@@ -1,7 +1,7 @@
 import type { IToken } from 'chevrotain';
 import { elementTypes, getElementType, getRelationshipNotation, relationshipTypes } from './catalogue.js';
 import type { AccessMode } from './catalogue.js';
-import type { DiagnosticCollector, Report } from './diagnostics.js';
+import type { DeclarationDiagnostics, Report } from './diagnostics.js';
 import type { ConnectorDeclaration, Declaration, PositionsDeclaration, RelationshipDeclaration } from './grammar.js';
 import { accDescrBlock, connectorNotations, metadata, quotedTextPattern } from './lexer.js';
 import type {
@@ -145,7 +145,7 @@ interface CollectedDeclarations {
 }
 
 interface ValidationContext {
-  readonly diagnostics: DiagnosticCollector;
+  readonly diagnostics: DeclarationDiagnostics;
   readonly report: Report;
   readonly entities: ReadonlyMap<string, EntityDeclaration>;
   // Generated shorthand IDs must avoid every declared ID and every ID generated before them.
@@ -408,6 +408,7 @@ function warnOnRepeatedShorthand(
     statement.label ?? statement.target,
     `This relationship repeats the one on line ${context.diagnostics.line(original.source)}. ` +
       'Remove the copy, or use the long form with distinct IDs if both are intended.',
+    [original.source],
   );
 }
 
@@ -538,7 +539,7 @@ export interface ValidatedDeclarations {
 // The checks run in a fixed order because parseArchiMate throws the first error found.
 export function validateDeclarations(
   declarations: Declaration[],
-  diagnostics: DiagnosticCollector,
+  diagnostics: DeclarationDiagnostics,
 ): ValidatedDeclarations | undefined {
   const report: Report = (code, token, message) => {
     diagnostics.error(code, token, message);

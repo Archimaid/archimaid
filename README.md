@@ -282,6 +282,37 @@ const renamed = source.slice(0, name.offset) + '"Customer data platform"' + sour
 
 The same entry point exports `elementTypes`, `relationshipTypes` and `relationshipNames` for tooling that needs the catalogue. [Type reference](docs/reference.md)
 
+### Shared model foundation (phase 01, experimental)
+
+The first shared-model increment adds `validateArchiMateModel(inputs)` from `archimaid/language`. Each input supplies `{ file, source, lineOffset? }`; the API does not read files. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
+
+```js
+import { validateArchiMateModel } from 'archimaid/language';
+
+const result = validateArchiMateModel([
+  {
+    file: 'application.mmd',
+    source: 'archimate-model-beta\nelement applicationComponent crm "CRM"',
+  },
+  {
+    file: 'business.mmd',
+    source: 'archimate-model-beta\nelement businessProcess sales "Sales"',
+  },
+  {
+    file: 'relationships.mmd',
+    source: 'archimate-model-beta\nrelationship serving supports_sales crm -> sales',
+  },
+]);
+console.log(result.model?.elements);
+console.log(result.diagnostics);
+```
+
+The result has `{ model, sources, diagnostics }`. `model` is an `ArchiMateSemanticModel`: elements and relationships without diagram settings. It and `sources` are omitted on errors. Each diagnostic adds `file` to the usual range fields; duplicate IDs and repeated shorthand relationships also have `related` spans pointing to the first declaration. Diagnostics and model arrays retain input order, with diagnostics sorted by position within each input. A malformed source suppresses graph resolution to avoid misleading missing-reference errors; each malformed input still reports its own primary error. An empty input list yields an empty model.
+
+`sources.elements`, `.relationships`, `.descriptions` and `.links` map IDs to whole declaration spans, each with `file`, line/column ranges and original UTF-16 offsets. Descriptions and links can originate in different files from their element. `lineOffset` affects reported lines, not offsets into the supplied text. BOM, frontmatter and CRLF remain accounted for.
+
+Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The CLI does not yet load model repositories. Manifests, curated views and repository commands remain phase 01 work; typed properties, queries and impact analysis are phase 02. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
+
 ## Coverage
 
 The renderer supports the default figures for all 60 concrete elements and all 11 relationship types in the bundled catalogue. The [type reference](docs/reference.md) lists every element and relationship key with its name, layer and shorthand connector. Access accepts `access read`, `access write`, `access readWrite`, or `access unspecified`. Use `directed` for a directed Association. [Notation preview](examples/element-preview.svg)

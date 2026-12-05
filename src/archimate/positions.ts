@@ -1,5 +1,5 @@
 import type { IToken } from 'chevrotain';
-import type { DiagnosticCollector, Report } from './diagnostics.js';
+import type { DeclarationDiagnostics, Report } from './diagnostics.js';
 import type { AnchorEntry, Declaration, ElementPositionEntry, PositionsDeclaration } from './grammar.js';
 import { connectorNotations } from './lexer.js';
 import type {
@@ -29,7 +29,7 @@ export interface PositionContext {
   readonly entities: ReadonlyMap<string, PositionedEntity>;
   readonly relationships: readonly ArchiMateRelationship[];
   readonly nesting: readonly ArchiMateNesting[];
-  readonly diagnostics: DiagnosticCollector;
+  readonly diagnostics: DeclarationDiagnostics;
   readonly report: Report;
 }
 
@@ -202,7 +202,7 @@ function warnOnCrowding(
   positions: readonly ArchiMatePosition[],
   parents: ReadonlyMap<string, string>,
   entries: ReadonlyMap<string, ElementPositionEntry>,
-  diagnostics: DiagnosticCollector,
+  diagnostics: DeclarationDiagnostics,
 ): void {
   const footprints = new Map<string, Footprint>();
   const children = new Map<string | undefined, ArchiMatePosition[]>();

@@ -97,6 +97,11 @@ export const colon = createToken({ name: 'Colon', pattern: /:/, label: '":"' });
 export const sizeValue = createToken({ name: 'SizeValue', pattern: /\d+x\d+/, label: 'size such as 9x3' });
 export const integer = createToken({ name: 'Integer', pattern: /\d+/, label: 'whole number' });
 export const identifier = createToken({ name: 'Identifier', pattern: /[a-zA-Z_]\w*(?:-\w+)*/, label: 'identifier' });
+export const modelHeader = createToken({
+  name: 'ModelHeader',
+  pattern: /archimate-model-beta(?![\w-])/,
+  categories: identifier,
+});
 export const header = createToken({ name: 'Header', pattern: /archimate-beta(?![\w-])/, categories: identifier });
 
 function keyword(name: string, text: string): TokenType {
@@ -179,6 +184,7 @@ export const tokens = [
   space,
   comment,
   newline,
+  modelHeader,
   header,
   accDescrBlock,
   metadata,
