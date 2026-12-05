@@ -24,6 +24,8 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Project
 
+- Split the agent guidance into packaged `archimaid-syntax` (language, modelling, validation and standalone diagrams) and `archimaid-repository` (canonical reuse, lifecycle metadata, integrity and Git workflows). The repository skill explicitly consults the syntax skill for model/view changes. Update discovery, catalogue generation and documentation checks for both skills.
+
 - Add Node-only `archimaid/repository` with `loadArchiMateRepository` and public manifest, repository, view, diagnostic and result types. Manifest version 1 loads local relative files/directories deterministically; derived indexes track identities, types, layers, properties, endpoints and view membership.
 - Document repository authoring, installed CLI and GitHub CI workflows, safe bounded queries, analysis limits and the architecture/roadmap. This is a 0.x release ahead of 1.0; beta syntax remains experimental and later governance, portal and federation phases remain deferred.
 - Include third-party licence texts, attribution and upstream source links with the browser distribution.

@@ -423,7 +423,18 @@ npm install mermaid /path/to/package.tgz
 
 Use `npm run typecheck` to check TypeScript without emitting files and `npm run render:preview` to regenerate the notation sheet. After changing the catalogue, run `npm run reference` to regenerate the type reference; a test fails while it is stale. The browser tests exercise the plugin through a real Mermaid host.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for checks, conventions and how to add an element type. Report security issues as described in [SECURITY.md](SECURITY.md). To generate or edit diagrams with an agent, point it to the repository skill. It covers syntax, relationship direction, and validation commands. [Foundation](FOUNDATION.md) · [Agent skill](skills/archimaid/SKILL.md)
+See [CONTRIBUTING.md](CONTRIBUTING.md) for checks, conventions and how to add an element type. Report security issues as described in [SECURITY.md](SECURITY.md). [Foundation](FOUNDATION.md) describes the design.
+
+### Agent skills
+
+Two complementary skills are included in the repository and npm package. The former `skills/archimaid/SKILL.md` entry is replaced by the two paths below. Keep both skill directories beside one another, and preserve the package's `docs/` and `examples/` paths for their relative reference links.
+
+| Skill | Use it for |
+| --- | --- |
+| [archimaid-syntax](skills/archimaid-syntax/SKILL.md) | Language, ArchiMate modelling, validation, layout and standalone diagrams; shared model and view syntax |
+| [archimaid-repository](skills/archimaid-repository/SKILL.md) | Repository structure, canonical reuse, lifecycle metadata, integrity, impact analysis and Git workflows |
+
+The syntax skill works independently of repository structure and Git. The repository skill explicitly instructs agents to read the syntax skill before model or view changes; dependencies are not loaded automatically. Both skills support the implemented 0.3.0 features and belong to the planned 1.0 scope. Lifecycle conventions use typed properties; governance automation remains deferred.
 
 ## Support
 

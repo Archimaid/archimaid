@@ -11,6 +11,8 @@ npx --no-install archimaid repository validate . --format github
 
 During engine development, build the Archimaid software checkout with `npm ci` and `npm run build`, then invoke `node dist/cli.js` from that checkout or use its absolute path from another repository. No server or database is required.
 
+For agent-assisted work, use [archimaid-repository](../skills/archimaid-repository/SKILL.md) for structure, reuse and change workflows, and [archimaid-syntax](../skills/archimaid-syntax/SKILL.md) for model and view edits. The repository skill explicitly builds on the syntax skill.
+
 ## Manifest version 1
 
 Place `archimaid.json` at the architecture repository root:
