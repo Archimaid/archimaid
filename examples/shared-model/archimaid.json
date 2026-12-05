@@ -1,5 +1,28 @@
 {
   "version": 1,
   "model": ["application.mmd", "business.mmd", "relationships.mmd", "technology.mmd"],
-  "views": ["views"]
+  "views": ["views"],
+  "properties": {
+    "owner": {
+      "type": "string",
+      "required": true,
+      "appliesTo": ["applicationComponent"]
+    },
+    "domain": {
+      "type": "string",
+      "appliesTo": ["applicationComponent"]
+    },
+    "lifecycle": {
+      "type": "string",
+      "enum": ["active", "retiring", "retired"],
+      "appliesTo": ["applicationComponent"]
+    },
+    "critical": {
+      "type": "boolean"
+    },
+    "annualCost": {
+      "type": "number",
+      "appliesTo": ["applicationComponent"]
+    }
+  }
 }

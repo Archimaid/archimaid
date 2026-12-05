@@ -1,6 +1,10 @@
 import { lstat, readFile, readdir, realpath, stat } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import type { ArchiMateSourceRange } from '../archimate/diagnostics.js';
+import { createArchiMateIndex } from './intelligence.js';
+import type { ArchiMateModelIndex } from './intelligence.js';
+import { readPropertySchema } from '../archimate/propertySchema.js';
+import type { ArchiMatePropertySchema } from '../archimate/propertySchema.js';
 import { validateArchiMateModel } from './model.js';
 import type { ArchiMateModelDiagnostic, ArchiMateModelSource, ArchiMateSharedModelSources } from './model.js';
 import type { ArchiMateModel, ArchiMateSemanticModel } from '../archimate/model.js';
@@ -9,12 +13,19 @@ import type { ArchiMateViewSources } from '../views/resolve.js';
 
 export interface ArchiMateRepositoryManifest {
   readonly version: 1;
+  readonly properties?: ArchiMatePropertySchema;
   readonly model: readonly string[];
   readonly views: readonly string[];
 }
 
 export type ArchiMateRepositoryErrorCode =
-  'INVALID_MANIFEST' | 'REPOSITORY_IO_ERROR' | 'NO_MODEL_SOURCES' | 'SOURCE_ROLE_CONFLICT' | 'UNKNOWN_VIEW';
+  | 'INVALID_MANIFEST'
+  | 'REPOSITORY_IO_ERROR'
+  | 'NO_MODEL_SOURCES'
+  | 'SOURCE_ROLE_CONFLICT'
+  | 'UNKNOWN_VIEW'
+  | 'INVALID_QUERY'
+  | 'INVALID_ANALYSIS';
 export type ArchiMateRepositoryDiagnostic =
   | ArchiMateModelDiagnostic
   | (ArchiMateSourceRange & {
@@ -34,6 +45,7 @@ export interface ArchiMateRepository {
   readonly manifestFile: string;
   readonly manifest: ArchiMateRepositoryManifest;
   readonly model: ArchiMateSemanticModel;
+  readonly index: ArchiMateModelIndex;
   readonly sources: ArchiMateSharedModelSources;
   readonly views: ReadonlyMap<string, ArchiMateRepositoryView>;
 }
@@ -82,7 +94,7 @@ function readManifest(
   }
   const fields: Record<string, unknown> = value;
   for (const key of Object.keys(fields).sort(compare)) {
-    if (!['version', 'model', 'views'].includes(key))
+    if (!['version', 'model', 'views', 'properties'].includes(key))
       diagnostics.push(repositoryError(file, 'INVALID_MANIFEST', 'Unknown manifest field "' + key + '".'));
   }
   if (fields.version !== 1) diagnostics.push(repositoryError(file, 'INVALID_MANIFEST', 'Manifest version must be 1.'));
@@ -124,10 +136,16 @@ function readManifest(
     }
     return result;
   };
+  let schema: ArchiMatePropertySchema | undefined;
+  if (fields.properties !== undefined) {
+    const checked = readPropertySchema(fields.properties);
+    schema = checked.schema;
+    for (const message of checked.errors) diagnostics.push(repositoryError(file, 'INVALID_MANIFEST', message));
+  }
   const model = paths('model');
   const views = paths('views');
   if (diagnostics.length > 0 || !model || !views) return undefined;
-  return { version: 1, model, views };
+  return { version: 1, model, views, ...(schema && { properties: schema }) };
 }
 
 /** Load one local repository. Model semantics and view projection remain browser-independent. */
@@ -218,7 +236,7 @@ export async function loadArchiMateRepository(input: string): Promise<ArchiMateR
     diagnostics.push(repositoryError(manifestFile, 'NO_MODEL_SOURCES', 'The manifest selects no model sources.'));
     return fail();
   }
-  const validated = validateArchiMateModel(models);
+  const validated = validateArchiMateModel(models, { ...(manifest.properties && { properties: manifest.properties }) });
   files.push(...models.map(({ file }) => ({ file, kind: 'model' as const })));
   diagnostics.push(...validated.diagnostics);
   if (!validated.model || !validated.sources) return fail();
@@ -233,7 +251,15 @@ export async function loadArchiMateRepository(input: string): Promise<ArchiMateR
   if (diagnostics.some(({ severity }) => severity === 'error')) return fail();
   return {
     root,
-    repository: { root, manifestFile, manifest, model: validated.model, sources: validated.sources, views },
+    repository: {
+      root,
+      manifestFile,
+      manifest,
+      model: validated.model,
+      sources: validated.sources,
+      views,
+      index: createArchiMateIndex(validated.model, new Map(Array.from(views, ([id, view]) => [id, view.model]))),
+    },
     files,
     diagnostics,
   };

@@ -311,7 +311,7 @@ The result has `{ model, sources, diagnostics }`. `model` is an `ArchiMateSemant
 
 `sources.elements`, `.relationships`, `.descriptions` and `.links` map IDs to whole declaration spans, each with `file`, line/column ranges and original UTF-16 offsets. Descriptions and links can originate in different files from their element. `lineOffset` affects reported lines, not offsets into the supplied text. BOM, frontmatter and CRLF remain accounted for.
 
-Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The repository CLI loads these model sources through a versioned manifest; typed properties, queries and impact analysis are phase 02. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
+Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The repository CLI loads these model sources through a versioned manifest; typed properties, queries and impact analysis are available through the phase 02 APIs and commands below. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
 
 ### Curated views (phase 01, experimental)
 
@@ -338,7 +338,7 @@ if (shared.model) {
 }
 ```
 
-`include a, b` selects canonical elements. Repeated includes are idempotent and preserve first-inclusion order. All canonical relationships whose endpoints are selected appear in model order. `exclude relationshipId` hides a visible relationship; unknown, non-visible or repeated exclusions are errors. These are the current experimental beta selection rules. Query selectors remain phase 02.
+`include a, b` selects canonical elements. Repeated includes are idempotent and preserve first-inclusion order. All canonical relationships whose endpoints are selected appear in model order. `exclude relationshipId` hides a visible relationship; unknown, non-visible or repeated exclusions are errors. These are the current experimental beta selection rules. Query selectors use `include query "<expression>"` as described below.
 
 Use `include parent { … }` to nest selected children, with one parent ID before the brace:
 
@@ -368,6 +368,19 @@ node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
 ```
 
 These commands are available in this source checkout after building; they have not been published yet. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior, CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
+
+### Repository intelligence
+
+Canonical elements and relationships accept typed metadata with `property <id> <key> <string|number|boolean>`. An optional manifest `properties` schema checks types, required keys, typed enums and concept scopes, with diagnostics at the original declarations/values. Metadata remains separate from view presentation.
+
+```sh
+node dist/cli.js repository search examples/shared-model --text CRM --format json
+node dist/cli.js repository query examples/shared-model 'type = applicationComponent and property.critical = true' --format json
+node dist/cli.js repository dependencies examples/shared-model hosting --direction outgoing --depth 2 --format json
+node dist/cli.js repository impact examples/shared-model crm --depth 2 --format json
+```
+
+Dynamic views combine `include query "type = applicationComponent and property.critical = true"` with curated includes and the existing relationship selection rules. The same browser-safe index/query/traversal APIs serve CLI and Studio hosts. Dependency and impact results report declared paths and affected views with explicit direction/depth/type controls. See the [repository reference](docs/repository-workflow.md) for schema rules, the safe query grammar, API details, limitations and the representative 5,000-element test workload. These changes remain unreleased.
 
 ## Coverage
 

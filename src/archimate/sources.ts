@@ -19,6 +19,13 @@ export interface ArchiMateSourceSpan extends ArchiMateSourceRange {
   readonly endOffset: number;
 }
 
+export interface ArchiMatePropertySource {
+  readonly statement: ArchiMateSourceSpan;
+  readonly target: ArchiMateSourceSpan;
+  readonly key: ArchiMateSourceSpan;
+  readonly value: ArchiMateSourceSpan;
+}
+
 export interface ArchiMateDescriptionSource {
   readonly statement: ArchiMateSourceSpan;
   readonly value: ArchiMateSourceSpan;
@@ -91,6 +98,7 @@ export interface ArchiMateAnchorSource {
  * generated IDs of shorthand relationships; positions by element or note ID; anchors by relationship ID.
  */
 export interface ArchiMateSourceMap {
+  readonly properties?: ReadonlyMap<string, ReadonlyMap<string, ArchiMatePropertySource>>;
   readonly elements: ReadonlyMap<string, ArchiMateElementSource>;
   readonly relationships: ReadonlyMap<string, ArchiMateRelationshipSource>;
   readonly notes: ReadonlyMap<string, ArchiMateNoteSource>;
@@ -102,6 +110,7 @@ export interface ArchiMateSourceMap {
 type Statement<Kind extends Declaration['kind']> = Extract<Declaration, { kind: Kind }>;
 
 export interface SourceStatements {
+  readonly properties?: ReadonlyMap<string, ReadonlyMap<string, Statement<'property'>>>;
   readonly elements: readonly Statement<'element'>[];
   readonly descriptions: ReadonlyMap<string, Statement<'description'>>;
   readonly clicks: ReadonlyMap<string, Statement<'click'>>;
@@ -223,6 +232,25 @@ export function locateSources(statements: SourceStatements, location: SourceLoca
   };
   const { block } = statements.positions;
   return {
+    ...(statements.properties &&
+      statements.properties.size > 0 && {
+        properties: new Map(
+          Array.from(statements.properties, ([id, entries]) => [
+            id,
+            new Map(
+              Array.from(entries, ([key, statement]) => [
+                key,
+                {
+                  statement: statementSpan(statement.bounds),
+                  target: span(statement.id),
+                  key: span(statement.key),
+                  value: span(statement.value),
+                },
+              ]),
+            ),
+          ]),
+        ),
+      }),
     elements,
     relationships,
     notes,

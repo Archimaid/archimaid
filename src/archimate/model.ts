@@ -14,9 +14,12 @@ export interface ArchiMateLink {
   readonly target?: ArchiMateLinkTarget;
 }
 
+export type ArchiMatePropertyValue = string | number | boolean;
+
 export interface ArchiMateElement {
   readonly id: string;
   readonly type: string;
+  readonly properties?: Readonly<Record<string, ArchiMatePropertyValue>>;
   readonly name: string;
   readonly description?: string;
   readonly link?: ArchiMateLink;
@@ -25,6 +28,7 @@ export interface ArchiMateElement {
 export interface ArchiMateRelationship {
   readonly id: string;
   readonly type: string;
+  readonly properties?: Readonly<Record<string, ArchiMatePropertyValue>>;
   readonly source: string;
   readonly target: string;
   readonly label?: string;

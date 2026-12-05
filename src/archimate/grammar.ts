@@ -15,6 +15,7 @@ import {
   direction,
   element,
   exclude,
+  falseLiteral,
   from,
   header,
   href,
@@ -29,15 +30,19 @@ import {
   nest,
   newline,
   note,
+  numericLiteral,
   on,
   openBrace,
   positions,
+  property,
+  queryKeyword,
   quoted,
   relationship,
   size,
   sizeValue,
   to,
   tokens,
+  trueLiteral,
   via,
   viewHeader,
 } from './lexer.js';
@@ -85,10 +90,17 @@ class ArchiMateParser extends CstParser {
 
   private readonly viewStatement = this.RULE('viewStatement', () => {
     this.OR([
+      { ALT: () => this.SUBRULE(this.queryStatement) },
       { ALT: () => this.SUBRULE(this.includeStatement) },
       { ALT: () => this.SUBRULE(this.excludeStatement) },
       { ALT: () => this.SUBRULE(this.statement) },
     ]);
+  });
+
+  private readonly queryStatement = this.RULE('queryStatement', () => {
+    this.CONSUME(include);
+    this.CONSUME(queryKeyword);
+    this.CONSUME(quoted, { LABEL: 'value' });
   });
 
   private readonly includeStatement = this.RULE('includeStatement', () => {
@@ -137,6 +149,7 @@ class ArchiMateParser extends CstParser {
       { ALT: () => this.SUBRULE(this.layoutStatement) },
       { ALT: () => this.SUBRULE(this.elementStatement) },
       { ALT: () => this.SUBRULE(this.descriptionStatement) },
+      { ALT: () => this.SUBRULE(this.propertyStatement) },
       { ALT: () => this.SUBRULE(this.relationshipStatement) },
       { ALT: () => this.SUBRULE(this.noteStatement) },
       { ALT: () => this.SUBRULE(this.nestingStatement) },
@@ -153,6 +166,7 @@ class ArchiMateParser extends CstParser {
       DEF: [
         { ALT: () => this.SUBRULE(this.elementStatement) },
         { ALT: () => this.SUBRULE(this.descriptionStatement) },
+        { ALT: () => this.SUBRULE(this.propertyStatement) },
         { ALT: () => this.SUBRULE(this.relationshipStatement) },
         { ALT: () => this.SUBRULE(this.noteStatement) },
         { ALT: () => this.SUBRULE(this.nestingStatement) },
@@ -212,6 +226,19 @@ class ArchiMateParser extends CstParser {
     this.CONSUME(description);
     this.CONSUME(identifier, { LABEL: 'id' });
     this.CONSUME(quoted, { LABEL: 'value' });
+  });
+
+  private readonly propertyStatement = this.RULE('propertyStatement', () => {
+    this.CONSUME(property);
+    this.CONSUME(identifier, { LABEL: 'id' });
+    this.CONSUME2(identifier, { LABEL: 'key' });
+    this.OR([
+      { ALT: () => this.CONSUME(quoted, { LABEL: 'value' }) },
+      { ALT: () => this.CONSUME(integer, { LABEL: 'value' }) },
+      { ALT: () => this.CONSUME(numericLiteral, { LABEL: 'value' }) },
+      { ALT: () => this.CONSUME(trueLiteral, { LABEL: 'value' }) },
+      { ALT: () => this.CONSUME(falseLiteral, { LABEL: 'value' }) },
+    ]);
   });
 
   private readonly relationshipStatement = this.RULE('relationshipStatement', () => {
@@ -329,6 +356,8 @@ class ArchiMateParser extends CstParser {
 
 type Context = CstNode['children'];
 export type Declaration =
+  | { kind: 'query'; bounds: TokenBounds; value: IToken }
+  | { kind: 'property'; bounds: TokenBounds; id: IToken; key: IToken; value: IToken }
   | { kind: 'include'; bounds: TokenBounds; ids: readonly IToken[] }
   | { kind: 'exclude'; bounds: TokenBounds; id: IToken }
   | { kind: 'direction'; value: IToken }
@@ -466,6 +495,10 @@ class DeclarationVisitor extends BaseVisitor {
     return this.statement(ctx);
   }
 
+  queryStatement(ctx: Context): Declaration {
+    return { kind: 'query', bounds: boundsOf(ctx), value: requiredToken(ctx, 'value') };
+  }
+
   includeStatement(ctx: Context): Declaration[] {
     const ids = (ctx.id ?? []).map((item) => {
       if (!('tokenType' in item)) throw new Error('Invalid ArchiMate include ID.');
@@ -541,6 +574,16 @@ class DeclarationVisitor extends BaseVisitor {
       kind: 'description',
       bounds: boundsOf(ctx),
       id: requiredToken(ctx, 'id'),
+      value: requiredToken(ctx, 'value'),
+    };
+  }
+
+  propertyStatement(ctx: Context): Declaration {
+    return {
+      kind: 'property',
+      bounds: boundsOf(ctx),
+      id: requiredToken(ctx, 'id'),
+      key: requiredToken(ctx, 'key'),
       value: requiredToken(ctx, 'value'),
     };
   }

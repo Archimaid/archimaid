@@ -102,7 +102,7 @@ Dynamic views arrive in phase 02. Examples include all application components in
 
 ## Properties and repository intelligence
 
-Organizations need owner, lifecycle, criticality, vendor, domain and application identifiers to build application portfolios, technology inventories and lifecycle reports. Support properties on elements and relationships. The original ideation used property blocks; the existing proposal suggests `property <id> <key> "<value>"`. Select syntax alongside the typed schema in phase 02 rather than implementing competing forms.
+Organizations need owner, lifecycle, criticality, vendor, domain and application identifiers to build application portfolios, technology inventories and lifecycle reports. The original ideation used property blocks; the implemented phase 02 syntax is `property <id> <key> <string|number|boolean>` on canonical elements or relationships. Optional manifest schemas validate type, required keys, typed enums and concept scopes. Properties retain original declaration/key/value spans and survive view projection and compilation.
 
 Schemas define data types, required keys, allowed values and useful constraints. Reject invalid values with source locations. Index elements, relationships, incoming/outgoing dependencies, properties and view membership. Expose search/filtering and query APIs shared by CLI and Studio. Dependency and impact analysis should return paths, affected elements and affected views with explicit scope and limitations. Results are derived from the model's declared relationships.
 
@@ -159,14 +159,14 @@ Deliver typed custom properties, indexing, search/filtering, query-based views, 
 
 Acceptance criteria:
 
-- [ ] Element and relationship property schemas validate required keys, allowed values and supported types; duplicates and invalid values have source-aware diagnostics.
-- [ ] A rebuildable index supports ID, type/layer, label/text, property, endpoint and view-membership lookup without becoming a source of truth.
-- [ ] Search/filter/query APIs and CLI return documented, deterministic results; malformed queries fail clearly without executing arbitrary code.
-- [ ] Dynamic views select by type and property and can include relationships between selected endpoints. Model changes update membership on rebuilding.
-- [ ] Dependency traversal supports explicit direction/depth/type filters and terminates correctly for cycles, self-loops and disconnected graphs.
-- [ ] Impact results identify relevant paths and affected curated/dynamic views, documenting inferred reachability and modelling limitations.
-- [ ] Tests cover positive and negative schema/query cases, ordering, cycles and updates; documented representative repository workloads establish performance expectations.
-- [ ] Phase 01 and legacy compatibility checks continue to pass.
+- [x] Element and relationship property schemas validate required keys, allowed values and supported types; duplicates and invalid values have source-aware diagnostics.
+- [x] A rebuildable index supports ID, type/layer, label/text, property, endpoint and view-membership lookup without becoming a source of truth.
+- [x] Search/filter/query APIs and CLI return documented, deterministic results; malformed queries fail clearly without executing arbitrary code.
+- [x] Dynamic views select by type and property and can include relationships between selected endpoints. Model changes update membership on rebuilding.
+- [x] Dependency traversal supports explicit direction/depth/type filters and terminates correctly for cycles, self-loops and disconnected graphs.
+- [x] Impact results identify relevant paths and affected curated/dynamic views, documenting inferred reachability and modelling limitations.
+- [x] Tests cover positive and negative schema/query cases, ordering, cycles and updates; documented representative repository workloads establish performance expectations.
+- [x] Phase 01 and legacy compatibility checks continue to pass.
 
 ### Archimaid 1.0 — first major release
 
@@ -239,6 +239,28 @@ Validation evidence: all 107 unit/language/CLI/layout tests and all 38 browser t
 
 **Phase 01 is complete and validated as of 2026-12-05.** Every phase 01 acceptance criterion above has corresponding implementation and test/documentation evidence. This is completion of the shared-model foundation, not a 1.0 release. Version 0.2.2 remains unchanged and this implementation has not been published.
 
-Phase 02 has not started. The next increment can add typed custom properties, followed by indexes, search/query-based views and dependency/impact analysis. Its acceptance criteria remain unchecked until implemented and validated. Governance, Studio interfaces and enterprise extensions remain deferred beyond 1.0.
+Phase 01 was committed, pushed and merged through [PR #30](https://github.com/Archimaid/archimaid/pull/30) after all GitHub checks passed on Node 22 and 26. The merge commit is `b0eea8b96e773afe7c733ca410d0f7ad8262e765`. Migration guidance was removed at the user's request; repository authoring/API/CI reference material remains.
 
-The foundation and views are committed locally as `6557e73` and `66c8bf4`. The repository workflow increment remains uncommitted for review. Nothing was pushed, tagged or published. A release still requires explicit approval.
+The foundation, curated views and repository workflow are included in the phase 01 merge. No release tag or package publication occurred. A release still requires explicit approval.
+
+
+## Phase 02 implementation and acceptance gate — 2026-12-05
+
+**Phase 02 is implemented and validated.** All phase 02 acceptance criteria above are satisfied by the following code, tests and reference documentation. Phase 02 is tracked on `repository-intelligence` for pull-request review, separately from the merged phase 01 PR.
+
+| Capability | Implementation and evidence |
+| --- | --- |
+| Typed properties | `property` statements preserve string/finite-number/boolean values on elements and relationships. Cross-file/generated relationship targets, duplicate keys, unknown targets, prototype-named keys, false/zero/empty values and exact numeric round trips are tested. Renderer behavior is unchanged. |
+| Schemas | `propertySchema.ts` validates optional manifest rules and checks required keys, type, typed enum and appliesTo scopes. Missing values point to canonical declarations; invalid values and duplicates point to their original source tokens, with related origins where applicable. |
+| Index and search | `intelligence.ts` builds derived identity/type/layer/typed-property/endpoint/view-membership maps. Search covers names/descriptions, labels and metadata with deterministic results. Browser consumers share these APIs through `archimaid/language`; Node repositories expose the rebuilt `index`. |
+| Safe queries and dynamic views | The bounded comparison grammar supports typed fields/operators and and/or/parentheses without evaluating code. `include query "<expression>"` selects canonical elements alongside curated includes. Membership and affected-view indexes rebuild after canonical updates. |
+| Dependencies and impact | Deterministic breadth-first traversal supports incoming/outgoing/both direction, depth and relationship-type filters. Results include one shortest declared path per reached element and affected curated/dynamic view IDs. Cycles, self-loops, parallel edges, disconnected graphs and invalid controls are tested. |
+| CLI | Explicit repository search/query/dependencies/impact commands share the same engine and return typed deterministic results and clear diagnostics. Existing validate/compile/render commands and single-diagram APIs remain compatible. |
+
+Validation evidence: **144 unit/language/CLI/layout tests and 39 browser tests pass**, with no failures or skips. Lint, compiler typecheck, package build and package dry run pass. Browser coverage includes compiling and rendering a typed-property query view through the existing renderer. The complete examples, property schema and dynamic view ship in the package dry run. The two delegated components and property-pipeline tests were reviewed against their contracts and verified in the integrated suite.
+
+The representative regression workload builds an index for 5,000 elements and 4,999 serving relationships in a branching graph, filters a typed domain query and traverses the full graph within a five-second smoke threshold. The integrated run completed that test in approximately 70 ms. This is a representative regression check, not a guarantee for every topology; complete path output grows with path lengths. Query limits are 16,384 characters, 256 comparisons and 64 nested parentheses. See [the reference](repository-workflow.md) for all syntax, controls and documented limitations.
+
+Impact analysis reports reachability through declared relationships and membership in the current indexed views. It does not infer causal business effects or undisclosed architecture. Rebuild after model/view changes to refresh dynamic membership. Full ArchiMate Appendix B type-pair conformance remains a separate concern.
+
+Phases 01 and 02 now meet the implementation scope proposed for the first major release. Release preparation/version selection and explicit approval are still required before tagging or publishing. Version 0.2.2 remains unchanged; no release was tagged or published. Phases 03–05 remain deferred.
