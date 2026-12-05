@@ -55,15 +55,15 @@ Releases are published by `.github/workflows/release.yml` when a `vX.Y.Z` tag is
 - [ ] `README.md` covers every user-facing change: the syntax sections, `Host integration` for plugin options, and `Language API` for new exports or result fields.
 - [ ] `skills/archimaid/SKILL.md` covers syntax or validation changes an agent needs. The copy in the [Claude plugin](https://github.com/Archimaid/claude-plugin) gets the same change after the release.
 - [ ] Catalogue changes: `npm run reference` has regenerated `docs/reference.md` and the element table in the skill.
-- [ ] Example changes: each `.mmd` file in `examples/` matches its rendered `.svg`. Element figure changes: `npm run render:preview`.
-- [ ] A `docs/proposal-*.md` that the release implements says so in its status.
+- [ ] Example changes: standalone diagram sources match their rendered SVGs. Shared-model examples validate as repositories, and their views compile and render. Element figure changes: `npm run render:preview`.
+- [ ] A tracked `docs/proposal-*.md` that the release implements says so in its status.
 - [ ] This guide and `FOUNDATION.md` still describe how the code works.
 - [ ] Links point to [try.archimaid.org](https://try.archimaid.org) for the designer and [archimaid.org](https://archimaid.org) for the site. The site reads the version from `package.json`; edit `site/` only to advertise something new.
 
 ### 3. Checks
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:browser` pass.
-- [ ] `npm pack --dry-run` lists the new files and nothing private.
+- [ ] `npm pack --dry-run` lists the new files and nothing private. Bundled third-party components have their licence texts, attribution and source links in `THIRD_PARTY_NOTICES.md` and `licenses/`; update them when dependencies change.
 
 ### 4. Pull request
 

@@ -1,6 +1,6 @@
 ---
 name: archimaid
-description: Author, validate, and render ArchiMate 3.2 diagrams in the archimate-beta syntax for the archimaid plugin. Use for .mmd diagrams with typed elements, relationships, nesting, and notes.
+description: Author, validate, query, and render ArchiMate 3.2 diagrams and shared architecture repositories with Archimaid. Use for .mmd models/views and archimaid.json repositories with typed properties, relationships, nesting, and notes.
 ---
 
 # Archimaid
@@ -23,9 +23,11 @@ archimate-beta
   note review "Confirm retry behaviour" on suite
 ```
 
+Repository features below require Archimaid 0.3.0 or later. All three source headers remain experimental during 0.x releases.
+
 ## Shared model sources (experimental)
 
-For shared semantic models, start each source with `archimate-model-beta` and use `validateArchiMateModel([{ file, source, lineOffset? }, ...])` from `archimaid/language`. Resolve all model sources together. Elements, descriptions, links and relationships may refer across files. The API returns elements and relationships without diagram presentation, and file-aware diagnostics with `related` locations for duplicate IDs. It retains original declaration spans for elements, relationships, descriptions and links. Use explicit relationship IDs for durable identity; generated shorthand collision suffixes may change with source order.
+For shared semantic models, start each source with `archimate-model-beta` and use `validateArchiMateModel([{ file, source, lineOffset? }, ...])` from `archimaid/language`. Resolve all model sources together. Elements, descriptions, links, typed properties and relationships may refer across files. The API returns elements and relationships without diagram presentation, and file-aware diagnostics with `related` locations for duplicate IDs. It retains original declaration spans for elements, relationships, descriptions and links; `sources.properties` maps target ID then property key to statement/target/key/value spans. Use explicit relationship IDs for durable identity; generated shorthand collision suffixes may change with source order.
 
 Do not put layout, direction, metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Repository manifests and commands are available through the Node adapter and CLI; typed properties and query views are available as described below. Existing self-contained diagrams still use `archimate-beta`.
 
@@ -33,7 +35,7 @@ Do not put layout, direction, metadata, notes, nesting, positions or element blo
 
 Use `resolveArchiMateView(validatedSemanticModel, { file, source, lineOffset? })` from `archimaid/language` with an `archimate-view-beta` source. Get the semantic model from `validateArchiMateModel` first. `include crm, sales` selects canonical elements; repeated includes are idempotent. Relationships between included endpoints appear automatically; `exclude relationshipId` hides a visible one. Unknown/non-visible exclusions and repeated exclusions fail validation. Use top-level `include query "<expression>"` for dynamic element selection.
 
-`include suite { … }` nests child includes, using the existing relationship inference and nesting rules; use `nest crm in suite via contains_crm` to choose an explicit meaning when necessary. Include blocks accept include, note and nest statements. Views own notes, layout, direction, accessibility metadata, nesting and positions. They cannot redefine elements, relationships, descriptions or links (`INVALID_VIEW_STATEMENT`). Missing selection references produce `INVALID_VIEW_REFERENCE`. Notes must not reuse any canonical ID and may anchor only on selected elements. The resolver returns the existing diagram model without changing shared definitions, plus file-aware diagnostics and include/exclude and presentation source maps.
+`include suite { … }` nests child includes, using the existing relationship inference and nesting rules; use `nest crm in suite via contains_crm` to choose an explicit meaning when necessary. Include blocks accept include, note and nest statements. Views own notes, layout, direction, accessibility metadata, nesting and positions. They cannot redefine elements, relationships, descriptions or links (`INVALID_VIEW_STATEMENT`). Missing selection references produce `INVALID_VIEW_REFERENCE`. Notes must not reuse any canonical ID and may anchor only on selected elements. The resolver returns the existing diagram model without changing shared definitions, plus file-aware diagnostics and include/exclude and presentation source maps. Dynamic selector spans are available in `sources.queries`.
 
 Model and view headers are resolved with `archimaid repository validate <root|manifest>` and `archimaid repository compile <root|manifest> <view-relative-path> <output.mmd|->`. Mermaid renders the compiled self-contained diagram. Keep ordinary single-file diagrams on `archimate-beta`.
 
@@ -49,9 +51,9 @@ Add `property <elementOrRelationshipId> <key> <value>` to model sources or stand
 
 Manifest `properties` is an optional key-to-rule object: `{ "owner": { "type": "string", "required": true, "appliesTo": ["applicationComponent"] } }`. Rule types are string/number/boolean; optional enum is typed and nonempty. Without appliesTo a rule covers all concepts. Undeclared keys and out-of-scope types remain allowed.
 
-Dynamic views use `include query "type = applicationComponent and property.critical = true"`. Query fields are id/name/type/layer/kind/property.key; operators =, !=, >, >=, <, <=, contains; and/or and parentheses are supported. Missing fields never match. Text search ignores case; contains is case-sensitive. Queries are parsed safely with length/comparison/nesting bounds. Rebuild views and indexes after canonical updates.
+Dynamic views use `include query "type = applicationComponent and property.critical = true"`. Query fields are id/name/type/layer/kind/property.key; operators =, !=, >, >=, <, <=, contains; and/or and parentheses are supported. Missing fields never match. Text search ignores case; contains is case-sensitive. Queries are parsed safely with limits of 16,384 characters, 256 comparisons and 64 nested parentheses. Rebuild views and indexes after canonical updates.
 
-CLI commands: repository search/query/dependencies/impact. Search accepts kind/text/type/layer filters; query accepts an expression and optional kind. Traversal accepts direction, nonnegative depth and repeated relationship-type filters. APIs exported by archimaid/language are createArchiMateIndex, searchArchiMate, queryArchiMate, traverseArchiMate and impactArchiMate. Impact reports current declared reachability and affected view IDs, not inferred causal business effects. Use explicit depth/type filters to keep analyses focused. See the [reference](../../docs/repository-workflow.md).
+CLI commands: repository search/query/dependencies/impact. Search accepts kind/text/type/layer filters; query accepts an expression and optional kind. Traversal accepts direction, nonnegative depth and repeated relationship-type filters. Dependencies default to outgoing direction; impact defaults to both. Omitted depth is unbounded; depth 0 selects only the root. APIs exported by archimaid/language are createArchiMateIndex, searchArchiMate, queryArchiMate, traverseArchiMate and impactArchiMate. Impact reports current declared reachability and affected view IDs, not inferred causal business effects. Use explicit depth/type filters to keep analyses focused. See the [reference](../../docs/repository-workflow.md).
 
 ## Layout
 
@@ -59,7 +61,7 @@ CLI commands: repository search/query/dependencies/impact. Search accepts kind/t
 - Use `layout framework` for the same layer order with fixed Passive Structure, Behavior, and Active Structure columns from left to right and Motivation on the far right. Only occupied rows and columns take up space.
 - Architecture and framework layouts preserve nesting. A parent with its own layer determines its container's placement. Groups without their own layer that contain elements from multiple layers are placed separately.
 - Use `layout graph` for relationship-driven placement. Graph layout accepts `direction TB`, `BT`, `LR`, or `RL` and defaults to `TB`. A `direction` declaration on its own selects graph layout. An explicit `layout` declaration takes precedence.
-- `layout custom` pins elements with a `positions { … }` block at the end of the diagram: `id at x y [size WxH]` in 20-pixel grid units, nested elements relative to their parent, and `source connector target from T to B` or `relationshipId from T to B` to choose relationship sides. Unpositioned elements fall back to architecture layout with a warning.
+- `layout custom` pins elements with a `positions { … }` block at the end of the diagram: `id at x y [size WxH]` in 20-pixel grid units, nested elements relative to their parent, and `source connector target from T to B` or `relationshipId from T to B` to choose relationship sides. Unpositioned elements fall back to architecture layout; top-level elements warn while nested elements do not.
 - When reading a diagram, skip the `positions` block; it holds layout only. When adding an element, a position is optional. When removing or renaming an element, also remove or rename its lines in `positions`. Do not add anchors to fix a rendering; leave routing to the engine.
 
 ## Element types

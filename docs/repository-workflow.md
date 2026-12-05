@@ -1,8 +1,15 @@
 # Shared architecture repositories
 
-Archimaid separates canonical model definitions from curated views. Model and view semantics are browser-independent; the Node-only repository adapter loads local files. Studio can use the same semantics through its interface.
+Archimaid separates canonical model definitions from curated and dynamic views. Model and view semantics are browser-independent; the Node-only repository adapter loads local files. Studio can use the same semantics through its interface.
 
-These features are implemented in the source checkout and are experimental until released. The current published version may not contain them. During development, build this checkout with `npm ci` and `npm run build`, then invoke `node dist/cli.js` from the checkout or use its absolute path from another repository. No server or database is required.
+These features are included in Archimaid 0.3.0. Model and view headers remain experimental during 0.x releases. Install Archimaid in your architecture repository and commit its package manifest and lockfile alongside the model:
+
+```sh
+npm install --save-dev --save-exact archimaid@0.3.0 mermaid@^12.3.0
+npx --no-install archimaid repository validate . --format github
+```
+
+During engine development, build the Archimaid software checkout with `npm ci` and `npm run build`, then invoke `node dist/cli.js` from that checkout or use its absolute path from another repository. No server or database is required.
 
 ## Manifest version 1
 
@@ -66,17 +73,27 @@ For browser hosts, import `validateArchiMateModel`, `resolveArchiMateView` and `
 
 ## Continuous integration
 
-A minimal CI check in a checkout containing this implementation is:
+For an architecture repository with the dependency and lockfile committed, a minimal GitHub Actions workflow is:
 
-```sh
-npm ci
-npm run build
-node dist/cli.js repository validate examples/shared-model --format github
-node dist/cli.js repository compile examples/shared-model views/sales-landscape.mmd /tmp/sales.mmd --format github
-node dist/cli.js validate /tmp/sales.mmd --format github
+```yaml
+name: Architecture
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx --no-install archimaid repository validate . --format github
 ```
 
-When a release containing these capabilities is available, architecture repositories can pin that Archimaid version and run the same `archimaid repository ...` commands through their installed CLI. Release tagging and publication are separate maintainer actions.
+Pin the Archimaid dependency and commit the lockfile for reproducible checks. Add `archimaid repository compile` when CI also needs self-contained diagram artifacts; SVG rendering additionally requires Playwright and Chromium. Model/view changes use normal branches, pull requests and reviews.
 
 ## Typed properties and schemas
 

@@ -1,6 +1,6 @@
 # Proposal: custom layout with pinned positions
 
-Status: **implemented** on the `custom-layout` branch. The answers recorded under [Decisions](#decisions) are agreed. This proposal is a prerequisite for Archimaid Designer at design.archimaid.org.
+Status: **implemented** in Archimaid 0.2.0. The answers recorded under [Decisions](#decisions) are agreed. [Archimaid Designer](https://try.archimaid.org) uses this custom-layout syntax.
 
 ## Goal
 

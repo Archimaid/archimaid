@@ -1,6 +1,6 @@
 # Archimaid: Enterprise Architecture as Code
 
-Status: phases 01 and 02 are implemented and validated in the source checkout. Together they define the proposed scope of Archimaid 1.0; repository capabilities are not yet published. Phases 03–05 remain deferred.
+Status: phases 01 and 02 are implemented and validated in the source checkout. Together they define the proposed scope of Archimaid 1.0; repository capabilities are included in the 0.3.0 release. Phases 03–05 remain deferred.
 
 ## Scope and architectural decisions
 
@@ -201,7 +201,7 @@ Before release, confirm both acceptance gates, document the supported syntax and
 
 ## Implementation and validation evidence
 
-Phase 01 provides the shared-model foundation; phase 02 adds repository intelligence on that foundation. The package version remains 0.2.2 while these repository features await release. All beta headers remain experimental until the release contract is agreed.
+Phase 01 provides the shared-model foundation; phase 02 adds repository intelligence on that foundation. Version 0.3.0 delivers these capabilities ahead of the first major release. All beta headers remain experimental until the release contract is agreed.
 
 | Capability | Implementation | Validation |
 | --- | --- | --- |

@@ -18,5 +18,8 @@ await build({
   minify: true,
   sourcemap: false,
   external: ['mermaid'],
+  banner: {
+    js: '/*! Third-party licences, attribution and source links: see THIRD_PARTY_NOTICES.md and licenses/ at the Archimaid package root. */',
+  },
   logLevel: 'warning',
 });
