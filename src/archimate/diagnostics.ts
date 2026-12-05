@@ -21,7 +21,12 @@ export type ArchiMateErrorCode =
   | 'INVALID_POSITION'
   | 'INVALID_MODEL_STATEMENT'
   | 'INVALID_VIEW_STATEMENT'
-  | 'INVALID_VIEW_REFERENCE';
+  | 'INVALID_VIEW_REFERENCE'
+  | 'INVALID_PROPERTY'
+  | 'DUPLICATE_PROPERTY'
+  | 'MISSING_PROPERTY'
+  | 'INVALID_PROPERTY_SCHEMA'
+  | 'INVALID_QUERY';
 
 export type ArchiMateWarningCode =
   'DUPLICATE_RELATIONSHIP' | 'UNKNOWN_POSITION_TARGET' | 'IGNORED_POSITION' | 'MISSING_POSITION' | 'CROWDED_POSITION';
@@ -70,7 +75,7 @@ export interface ArchiMateValidationResult {
 /** The semantic validator can report into one document or a collection of source documents. */
 export interface DeclarationDiagnostics {
   readonly hasErrors: boolean;
-  error(code: ArchiMateErrorCode, token: IToken, message: string): void;
+  error(code: ArchiMateErrorCode, token: IToken, message: string, related?: readonly IToken[]): void;
   warning(code: ArchiMateWarningCode, start: IToken, end: IToken, message: string, related?: readonly IToken[]): void;
   line(token: IToken): number;
 }
@@ -132,4 +137,4 @@ export class DiagnosticCollector implements DeclarationDiagnostics {
   }
 }
 
-export type Report = (code: ArchiMateErrorCode, token: IToken, message: string) => void;
+export type Report = (code: ArchiMateErrorCode, token: IToken, message: string, related?: readonly IToken[]) => void;

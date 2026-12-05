@@ -55,3 +55,24 @@ export type {
 export { resolveArchiMateView } from './views/resolve.js';
 export type { ArchiMateViewSources, ArchiMateViewValidationResult } from './views/resolve.js';
 export { serializeArchiMate } from './archimate/serialize.js';
+export type { ArchiMatePropertyValue } from './archimate/model.js';
+export type { ArchiMatePropertySource } from './archimate/sources.js';
+export type { ArchiMateFilePropertySource, ArchiMateModelValidationOptions } from './repository/model.js';
+export { readPropertySchema, validatePropertySchema } from './archimate/propertySchema.js';
+export type { ArchiMatePropertyRule, ArchiMatePropertySchema } from './archimate/propertySchema.js';
+export {
+  createArchiMateIndex,
+  searchArchiMate,
+  queryArchiMate,
+  traverseArchiMate,
+  impactArchiMate,
+  ArchiMateQueryError,
+} from './repository/intelligence.js';
+export type {
+  ArchiMateModelIndex,
+  ArchiMateSearchHit,
+  ArchiMateSearchOptions,
+  ArchiMateTraversalOptions,
+  ArchiMateTraversalResult,
+  ArchiMateImpactResult,
+} from './repository/intelligence.js';

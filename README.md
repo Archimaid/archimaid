@@ -5,10 +5,10 @@
 [![npm version](https://img.shields.io/npm/v/archimaid)](https://www.npmjs.com/package/archimaid)
 [![MIT license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 [![Node.js 22.12 or later](https://img.shields.io/badge/Node.js-%E2%89%A522.12-339933)](https://nodejs.org/)
-[![Mermaid 12.3 or later](https://img.shields.io/badge/Mermaid-%E2%89%A512.3-ff3670)](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.3.0)
+[![Mermaid 12.3+ within 12.x](https://img.shields.io/badge/Mermaid-12.3%2B%20within%2012.x-ff3670)](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.3.0)
 [![ArchiMate 3.2](https://img.shields.io/badge/ArchiMate-3.2-6d44ae)](https://publications.opengroup.org/standards/archimate/c226)
 
-Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their structure in CI, and render them as SVG. This independent Mermaid plugin includes 60 element types, 11 relationship types, nesting, notes, and element links. The `archimate-beta` syntax is experimental.
+Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their structure in CI, and render them as SVG. This independent Mermaid plugin includes 60 element types, 11 relationship types, nesting, notes, and element links. The `archimate-beta` syntax is experimental. The source checkout also supports shared enterprise models, curated and dynamic views, typed properties, and repository queries; these repository features are unreleased.
 
 **Try it without installing anything in [Archimaid Designer](https://try.archimaid.org)**, a drag-and-drop editor in the browser that writes the text for you.
 
@@ -16,7 +16,7 @@ Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their 
 
 ![Application components and services supporting an order fulfilment process](examples/order-management.svg)
 
-[Quick start](#quick-start) · [Examples](#examples) · [Host integration](#host-integration) · [Language API](#language-api) · [Coverage](#coverage) · [Development](#development) · [Support](#support) · [Sources](#sources)
+[Quick start](#quick-start) · [Examples](#examples) · [Host integration](#host-integration) · [Language API](#language-api) · [Shared models](#shared-models-experimental) · [Repository workflow](#local-architecture-repositories) · [Repository intelligence](#repository-intelligence) · [Coverage](#coverage) · [Development](#development) · [Support](#support) · [Sources](#sources)
 
 ## Quick start
 
@@ -282,9 +282,9 @@ const renamed = source.slice(0, name.offset) + '"Customer data platform"' + sour
 
 The same entry point exports `elementTypes`, `relationshipTypes` and `relationshipNames` for tooling that needs the catalogue. [Type reference](docs/reference.md)
 
-### Shared model foundation (phase 01, experimental)
+### Shared models (experimental)
 
-The first shared-model increment adds `validateArchiMateModel(inputs)` from `archimaid/language`. Each input supplies `{ file, source, lineOffset? }`; the API does not read files. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
+`validateArchiMateModel(inputs)` from `archimaid/language` assembles canonical model sources without loading files. These repository APIs are available in this checkout after building and are not yet published. Each input supplies `{ file, source, lineOffset? }`. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links, typed properties and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
 
 ```js
 import { validateArchiMateModel } from 'archimaid/language';
@@ -309,11 +309,11 @@ console.log(result.diagnostics);
 
 The result has `{ model, sources, diagnostics }`. `model` is an `ArchiMateSemanticModel`: elements and relationships without diagram settings. It and `sources` are omitted on errors. Each diagnostic adds `file` to the usual range fields; duplicate IDs and repeated shorthand relationships also have `related` spans pointing to the first declaration. Diagnostics and model arrays retain input order, with diagnostics sorted by position within each input. A malformed source suppresses graph resolution to avoid misleading missing-reference errors; each malformed input still reports its own primary error. An empty input list yields an empty model.
 
-`sources.elements`, `.relationships`, `.descriptions` and `.links` map IDs to whole declaration spans, each with `file`, line/column ranges and original UTF-16 offsets. Descriptions and links can originate in different files from their element. `lineOffset` affects reported lines, not offsets into the supplied text. BOM, frontmatter and CRLF remain accounted for.
+`sources.elements`, `.relationships`, `.descriptions` and `.links` map IDs to whole declaration spans, each with `file`, line/column ranges and original UTF-16 offsets. Descriptions and links can originate in different files from their element. `sources.properties` maps each concept ID to a map of property keys and their declaration, key and value spans. `lineOffset` affects reported lines, not offsets into the supplied text. BOM, frontmatter and CRLF remain accounted for.
 
-Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The repository CLI loads these model sources through a versioned manifest; typed properties, queries and impact analysis are phase 02. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
+Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The repository CLI loads these model sources through a versioned manifest; typed properties, queries and impact analysis are available through the repository intelligence APIs and commands below. See the [enterprise repository roadmap](https://github.com/Archimaid/archimaid/blob/main/docs/enterprise-repository-roadmap.md) for the proposed 1.0 scope and deferred work.
 
-### Curated views (phase 01, experimental)
+### Curated views (experimental)
 
 `resolveArchiMateView(model, input)` projects an already validated `ArchiMateSemanticModel` into a diagram without changing the canonical data. Obtain that semantic model from `validateArchiMateModel`. The input supplies `{ file, source, lineOffset? }`, with an `archimate-view-beta` header:
 
@@ -338,7 +338,7 @@ if (shared.model) {
 }
 ```
 
-`include a, b` selects canonical elements. Repeated includes are idempotent and preserve first-inclusion order. All canonical relationships whose endpoints are selected appear in model order. `exclude relationshipId` hides a visible relationship; unknown, non-visible or repeated exclusions are errors. These are the current experimental beta selection rules. Query selectors remain phase 02.
+`include a, b` selects canonical elements. Repeated includes are idempotent and preserve first-inclusion order. All canonical relationships whose endpoints are selected appear in model order. `exclude relationshipId` hides a visible relationship; unknown, non-visible or repeated exclusions are errors. These are the current experimental beta selection rules. Query selectors use `include query "<expression>"` as described below.
 
 Use `include parent { … }` to nest selected children, with one parent ID before the brace:
 
@@ -353,13 +353,13 @@ Include blocks accept child includes, notes and `nest` declarations. They use th
 
 Views allow existing titles, accessibility metadata, direction, layout, notes, `nest` and `positions`. Notes may refer only to selected elements, and their IDs cannot shadow any canonical element or relationship, even if omitted or excluded. Declare elements, relationships, descriptions and links in model sources; they produce `INVALID_VIEW_STATEMENT` in a view. Invalid selection references produce `INVALID_VIEW_REFERENCE`. Existing position warnings retain their behavior and point to view statements; unknown position targets are warnings rather than selection errors.
 
-The result has `{ model, sources, diagnostics }`. `model` is the existing renderable `ArchiMateModel`, with a new container and arrays that share readonly canonical entities. It and `sources` are omitted on errors. Diagnostics include the view's `file` and original ranges. `sources.includes` and `.excludes` map IDs to their first reference spans with `file` and UTF-16 offsets; `.notes`, `.positions`, `.anchors` and optional `.positionsBlock` retain their existing detailed source-map shapes. Offsets refer to the supplied source, including BOM, frontmatter and CRLF; `lineOffset` affects reported lines only.
+The result has `{ model, sources, diagnostics }`. `model` is the existing renderable `ArchiMateModel`, with a new container and arrays that share readonly canonical entities. It and `sources` are omitted on errors. Diagnostics include the view's `file` and original ranges. `sources.includes` and `.excludes` map IDs to their first reference spans with `file` and UTF-16 offsets; `.notes`, `.positions`, `.anchors` and optional `.positionsBlock` retain their existing detailed source-map shapes. `.queries` records dynamic selector spans. Offsets refer to the supplied source, including BOM, frontmatter and CRLF; `lineOffset` affects reported lines only.
 
-See the two reusable examples under `examples/shared-model/views/`. Repository discovery and CLI compilation are available through the repository commands below. Mermaid still does not directly load unresolved view sources. The resolver is browser-independent; Studio and other hosts can use the same API. A Mermaid host still requires a self-contained diagram or an integration that passes the resolved model to the renderer.
+See the three curated views and one dynamic view under `examples/shared-model/views/`. Repository discovery and CLI compilation are available through the repository commands below. Mermaid still does not directly load unresolved view sources. The resolver is browser-independent; Studio and other hosts can use the same API. A Mermaid host still requires a self-contained diagram or an integration that passes the resolved model to the renderer.
 
 ### Local architecture repositories
 
-A versioned `archimaid.json` selects canonical model files and curated views. The Node-only adapter is exported as `loadArchiMateRepository` from `archimaid/repository`; browser hosts keep using the text-based APIs from `archimaid/language`. `serializeArchiMate` turns a validated diagram model into deterministic self-contained source.
+A versioned `archimaid.json` selects canonical model files and curated or dynamic views. The Node-only adapter is exported as `loadArchiMateRepository` from `archimaid/repository`; browser hosts keep using the text-based APIs from `archimaid/language`. `serializeArchiMate` turns a validated diagram model into deterministic self-contained source.
 
 ```sh
 node dist/cli.js repository validate examples/shared-model --format github
@@ -367,7 +367,20 @@ node dist/cli.js repository compile examples/shared-model views/sales-landscape.
 node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
 ```
 
-These commands are available in this source checkout after building; they have not been published yet. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior, CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
+These commands are available in this source checkout after building; they have not been published yet. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior and CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
+
+### Repository intelligence
+
+Canonical elements and relationships accept typed metadata with `property <id> <key> <string|number|boolean>`. An optional manifest `properties` schema checks types, required keys, typed enums and concept scopes, with diagnostics at the original declarations/values. Metadata remains separate from view presentation.
+
+```sh
+node dist/cli.js repository search examples/shared-model --text CRM --format json
+node dist/cli.js repository query examples/shared-model 'type = applicationComponent and property.critical = true' --format json
+node dist/cli.js repository dependencies examples/shared-model hosting --direction outgoing --depth 2 --format json
+node dist/cli.js repository impact examples/shared-model crm --depth 2 --format json
+```
+
+Dynamic views combine `include query "type = applicationComponent and property.critical = true"` with curated includes and the existing relationship selection rules. The same browser-safe index/query/traversal APIs serve CLI and Studio hosts. Dependency and impact results report declared paths and affected views with explicit direction/depth/type controls. See the [repository reference](docs/repository-workflow.md) for schema rules, the safe query grammar, API details, limitations and the representative 5,000-element test workload. These changes remain unreleased.
 
 ## Coverage
 
@@ -388,10 +401,10 @@ npm run test:browser
 npm pack --dry-run
 ```
 
-To try an unpublished version in another project, build an archive with `npm pack` in the checkout and install it there.
+To try an unpublished version in another project, build an archive with `npm pack` in the checkout. In the consuming project, install that archive using the filename printed by `npm pack`; replace `/path/to/package.tgz` below with its actual path.
 
 ```sh
-npm install mermaid /path/to/archimaid-0.1.0.tgz
+npm install mermaid /path/to/package.tgz
 ```
 
 Use `npm run typecheck` to check TypeScript without emitting files and `npm run render:preview` to regenerate the notation sheet. After changing the catalogue, run `npm run reference` to regenerate the type reference; a test fails while it is stale. The browser tests exercise the plugin through a real Mermaid host.

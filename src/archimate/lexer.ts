@@ -96,6 +96,11 @@ export const arrow = createToken({ name: 'Arrow', pattern: /->/, label: '"->"' }
 export const comma = createToken({ name: 'Comma', pattern: /,/, label: '","' });
 export const colon = createToken({ name: 'Colon', pattern: /:/, label: '":"' });
 export const sizeValue = createToken({ name: 'SizeValue', pattern: /\d+x\d+/, label: 'size such as 9x3' });
+export const numericLiteral = createToken({
+  name: 'NumericLiteral',
+  pattern: /-?(?:\d+\.\d+(?:[eE][+-]?\d+)?|\d+[eE][+-]?\d+)|-\d+/,
+  label: 'number',
+});
 export const integer = createToken({ name: 'Integer', pattern: /\d+/, label: 'whole number' });
 export const identifier = createToken({ name: 'Identifier', pattern: /[a-zA-Z_]\w*(?:-\w+)*/, label: 'identifier' });
 export const viewHeader = createToken({
@@ -114,6 +119,10 @@ function keyword(name: string, text: string): TokenType {
   return createToken({ name, pattern: new RegExp(text), longer_alt: identifier, categories: identifier });
 }
 
+export const queryKeyword = keyword('QueryKeyword', 'query');
+export const property = keyword('Property', 'property');
+export const trueLiteral = keyword('TrueLiteral', 'true');
+export const falseLiteral = keyword('FalseLiteral', 'false');
 export const include = keyword('Include', 'include');
 export const exclude = keyword('Exclude', 'exclude');
 export const direction = keyword('Direction', 'direction');
@@ -204,9 +213,14 @@ export const tokens = [
   comma,
   colon,
   sizeValue,
+  numericLiteral,
   integer,
   openBrace,
   closeBrace,
+  property,
+  queryKeyword,
+  trueLiteral,
+  falseLiteral,
   include,
   exclude,
   direction,

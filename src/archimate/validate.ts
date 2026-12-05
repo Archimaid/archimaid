@@ -3,7 +3,7 @@ import { elementTypes, getElementType, getRelationshipNotation, relationshipType
 import type { AccessMode } from './catalogue.js';
 import type { DeclarationDiagnostics, Report } from './diagnostics.js';
 import type { ConnectorDeclaration, Declaration, PositionsDeclaration, RelationshipDeclaration } from './grammar.js';
-import { accDescrBlock, connectorNotations, metadata, quotedTextPattern } from './lexer.js';
+import { accDescrBlock, connectorNotations, metadata, quoted, quotedTextPattern } from './lexer.js';
 import type {
   ArchiMateDirection,
   ArchiMateElement,
@@ -14,6 +14,7 @@ import type {
   ArchiMateNesting,
   ArchiMateNote,
   ArchiMateRelationship,
+  ArchiMatePropertyValue,
   ArchiMateSemanticModel,
 } from './model.js';
 import { validateNesting } from './nesting.js';
@@ -25,6 +26,7 @@ import { withSuggestion } from './suggestions.js';
 type MetadataKey = 'title' | 'accTitle' | 'accDescription';
 type ElementDeclaration = Extract<Declaration, { kind: 'element' }>;
 type DescriptionDeclaration = Extract<Declaration, { kind: 'description' }>;
+type PropertyDeclaration = Extract<Declaration, { kind: 'property' }>;
 type NoteDeclaration = Extract<Declaration, { kind: 'note' }>;
 type ClickDeclaration = Extract<Declaration, { kind: 'click' }>;
 type EntityDeclaration = ElementDeclaration | RelationshipDeclaration | NoteDeclaration;
@@ -137,6 +139,7 @@ interface CollectedDeclarations {
   readonly settings: DiagramSettings;
   readonly entities: Map<string, EntityDeclaration>;
   readonly descriptions: Map<string, DescriptionDeclaration>;
+  readonly properties: PropertyDeclaration[];
   readonly clicks: Map<string, ClickDeclaration>;
   readonly elements: ElementDeclaration[];
   readonly relationships: (RelationshipDeclaration | ConnectorDeclaration)[];
@@ -235,6 +238,7 @@ function collectDeclarations(declarations: readonly Declaration[], report: Repor
     },
     entities: new Map(),
     descriptions: new Map(),
+    properties: [],
     clicks: new Map(),
     elements: [],
     relationships: [],
@@ -244,6 +248,7 @@ function collectDeclarations(declarations: readonly Declaration[], report: Repor
   };
   for (const statement of declarations) {
     switch (statement.kind) {
+      case 'query':
       case 'include':
       case 'exclude':
         report(
@@ -256,6 +261,9 @@ function collectDeclarations(declarations: readonly Declaration[], report: Repor
       case 'layout':
       case 'metadata':
         collectSetting(statement, collected.settings, report);
+        break;
+      case 'property':
+        collected.properties.push(statement);
         break;
       case 'description':
         if (collected.descriptions.has(statement.id.image)) {
@@ -545,6 +553,68 @@ function buildModel(
   };
 }
 
+function buildProperties(
+  statements: readonly PropertyDeclaration[],
+  elements: readonly ArchiMateElement[],
+  relationships: readonly ArchiMateRelationship[],
+  report: Report,
+) {
+  const ids = new Set([...elements, ...relationships].map(({ id }) => id));
+  const declarations = new Map<string, Map<string, PropertyDeclaration>>();
+  const values = new Map<string, Map<string, ArchiMatePropertyValue>>();
+  for (const statement of statements) {
+    const id = statement.id.image;
+    const key = statement.key.image;
+    if (!ids.has(id)) {
+      report(
+        'INVALID_PROPERTY',
+        statement.id,
+        'Property target "' + id + '" must be a declared element or relationship.',
+      );
+      continue;
+    }
+    let target = declarations.get(id);
+    if (!target) {
+      target = new Map();
+      declarations.set(id, target);
+    }
+    const original = target.get(key);
+    if (original) {
+      report('DUPLICATE_PROPERTY', statement.key, 'Property "' + key + '" is already declared for "' + id + '".', [
+        original.key,
+      ]);
+      continue;
+    }
+    target.set(key, statement);
+    const token = statement.value;
+    const value =
+      token.tokenType === quoted
+        ? readQuotedText(token, report)
+        : token.image === 'true'
+          ? true
+          : token.image === 'false'
+            ? false
+            : Number(token.image);
+    if (value === undefined) continue;
+    if (typeof value === 'number' && !Number.isFinite(value)) {
+      report('INVALID_PROPERTY', token, 'Property numbers must be finite.');
+      continue;
+    }
+    let properties = values.get(id);
+    if (!properties) {
+      properties = new Map();
+      values.set(id, properties);
+    }
+    properties.set(key, value);
+  }
+  const attach = <T extends { readonly id: string }>(entities: readonly T[]): T[] =>
+    entities.map((entity) => {
+      const properties = values.get(entity.id);
+      return properties ? { ...entity, properties: Object.fromEntries(properties) } : entity;
+    });
+  return { elements: attach(elements), relationships: attach(relationships), declarations };
+}
+
 export interface ValidatedDeclarations {
   readonly model: ArchiMateModel;
   readonly statements: SourceStatements;
@@ -555,8 +625,8 @@ export function validateDeclarations(
   declarations: Declaration[],
   diagnostics: DeclarationDiagnostics,
 ): ValidatedDeclarations | undefined {
-  const report: Report = (code, token, message) => {
-    diagnostics.error(code, token, message);
+  const report: Report = (code, token, message, related) => {
+    diagnostics.error(code, token, message, related);
   };
   const collected = collectDeclarations(declarations, report);
   checkDescriptionTargets(collected, report);
@@ -584,6 +654,7 @@ export function validateDeclarations(
     report,
   });
   const elements = buildElements(collected, report);
+  const properties = buildProperties(collected.properties, elements, relationships, report);
   const { positions, anchors, statements } = validatePositions({
     blocks: collected.positions,
     layout: collected.settings.layout,
@@ -596,11 +667,19 @@ export function validateDeclarations(
   });
   if (diagnostics.hasErrors) return undefined;
   return {
-    model: buildModel(collected.settings, { elements, relationships, notes, nesting, positions, anchors }),
+    model: buildModel(collected.settings, {
+      elements: properties.elements,
+      relationships: properties.relationships,
+      notes,
+      nesting,
+      positions,
+      anchors,
+    }),
     // Without errors every collected statement made it into the model, in the same order.
     statements: {
       elements: collected.elements,
       descriptions: collected.descriptions,
+      properties: properties.declarations,
       clicks: collected.clicks,
       relationships: collected.relationships.map((statement, index) => {
         const relationship = relationships[index];

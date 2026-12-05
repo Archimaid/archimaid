@@ -33,3 +33,27 @@ test('a multi-domain repository view compiles and renders through the existing C
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+test('a typed-property query view compiles and renders through the existing CLI', () => {
+  const directory = mkdtempSync(join(tmpdir(), 'archimaid-query-render-'));
+  try {
+    const source = join(directory, 'customer.mmd');
+    const output = join(directory, 'customer.svg');
+    const compile = spawnSync(
+      process.execPath,
+      [cli, 'repository', 'compile', repository, 'views/customer-applications.mmd', source],
+      { encoding: 'utf8' },
+    );
+    assert.equal(compile.status, 0, compile.stderr);
+    assert.match(readFileSync(source, 'utf8'), /property crm critical true/);
+    const render = spawnSync(process.execPath, [cli, 'render', source, output], { encoding: 'utf8' });
+    assert.equal(render.status, 0, render.stderr);
+    const svg = readFileSync(output, 'utf8');
+    assert.match(svg, /data-archimate-element="crm"/);
+    assert.match(svg, /data-archimate-element="sales"/);
+    assert.match(svg, /data-archimate-relationship="crm_supports_sales"/);
+    assert.doesNotMatch(svg, /data-archimate-element="hosting"/);
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
+});

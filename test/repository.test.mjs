@@ -345,13 +345,13 @@ test('repository CLI validates usage and resolves missing-view diagnostics again
   });
 });
 
-test('the documented multi-domain repository has three reusable views and validates from its manifest', async () => {
+test('the documented multi-domain repository has four reusable views and validates from its manifest', async () => {
   const directory = fileURLToPath(new URL('../examples/shared-model/', import.meta.url));
   const result = await loadArchiMateRepository(directory);
   assert.deepEqual(result.diagnostics, []);
   assert.equal(result.repository.model.elements.length, 3);
   assert.equal(result.repository.model.relationships.length, 2);
-  assert.equal(result.repository.views.size, 3);
+  assert.equal(result.repository.views.size, 4);
   const validation = run('validate', directory, '--format', 'json');
   assert.equal(validation.status, 0, validation.stderr);
   assert.equal(JSON.parse(validation.stdout).diagnostics.length, 0);

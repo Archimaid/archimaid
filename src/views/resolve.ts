@@ -1,3 +1,5 @@
+import { ArchiMateQueryError, createArchiMateIndex, queryArchiMate } from '../repository/intelligence.js';
+import type { ArchiMateModelIndex } from '../repository/intelligence.js';
 import type { IToken } from 'chevrotain';
 import { readArchiMateDeclarations } from '../archimate/document.js';
 import type { Declaration } from '../archimate/grammar.js';
@@ -8,6 +10,7 @@ import { validateViewPresentation } from '../archimate/validate.js';
 import type { ArchiMateFileSourceSpan, ArchiMateModelDiagnostic, ArchiMateModelSource } from '../repository/model.js';
 
 export type ArchiMateViewSources = Pick<ArchiMateSourceMap, 'notes' | 'positionsBlock' | 'positions' | 'anchors'> & {
+  readonly queries?: readonly ArchiMateFileSourceSpan[];
   readonly includes: ReadonlyMap<string, ArchiMateFileSourceSpan>;
   readonly excludes: ReadonlyMap<string, ArchiMateFileSourceSpan>;
 };
@@ -28,6 +31,8 @@ export function resolveArchiMateView(
 ): ArchiMateViewValidationResult {
   const parsed = readArchiMateDeclarations(input.source, input, 'view');
   const { diagnostics } = parsed;
+  let index: ArchiMateModelIndex | undefined;
+  const queries: IToken[] = [];
   const includes = new Map<string, IToken>();
   const excludes = new Map<string, IToken>();
   const presentation: Declaration[] = [];
@@ -35,6 +40,21 @@ export function resolveArchiMateView(
   const relationships = new Map(model.relationships.map((relationship) => [relationship.id, relationship]));
   for (const statement of parsed.declarations ?? []) {
     switch (statement.kind) {
+      case 'query': {
+        queries.push(statement.value);
+        const expression: unknown = JSON.parse(statement.value.image);
+        if (typeof expression !== 'string') throw new Error('View query token is not text.');
+        try {
+          index ??= createArchiMateIndex(model);
+          for (const hit of queryArchiMate(index, expression, { kind: 'element' })) {
+            if (!includes.has(hit.entity.id)) includes.set(hit.entity.id, statement.value);
+          }
+        } catch (error) {
+          if (!(error instanceof ArchiMateQueryError)) throw error;
+          diagnostics.error('INVALID_QUERY', statement.value, error.message);
+        }
+        break;
+      }
       case 'include':
         for (const token of statement.ids) {
           if (!elements.has(token.image)) {
@@ -61,6 +81,7 @@ export function resolveArchiMateView(
         break;
       case 'element':
       case 'relationship':
+      case 'property':
       case 'description':
       case 'click':
         diagnostics.error(
@@ -128,6 +149,7 @@ export function resolveArchiMateView(
   return {
     model: validated.model,
     sources: {
+      ...(queries.length > 0 && { queries: queries.map(span) }),
       includes: new Map(Array.from(includes, ([id, token]) => [id, span(token)])),
       excludes: new Map(Array.from(excludes, ([id, token]) => [id, span(token)])),
       notes,
