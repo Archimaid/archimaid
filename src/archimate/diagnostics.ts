@@ -18,7 +18,10 @@ export type ArchiMateErrorCode =
   | 'INVALID_NOTE_TARGET'
   | 'INVALID_NESTING'
   | 'INVALID_LINK'
-  | 'INVALID_POSITION';
+  | 'INVALID_POSITION'
+  | 'INVALID_MODEL_STATEMENT'
+  | 'INVALID_VIEW_STATEMENT'
+  | 'INVALID_VIEW_REFERENCE';
 
 export type ArchiMateWarningCode =
   'DUPLICATE_RELATIONSHIP' | 'UNKNOWN_POSITION_TARGET' | 'IGNORED_POSITION' | 'MISSING_POSITION' | 'CROWDED_POSITION';
@@ -64,7 +67,15 @@ export interface ArchiMateValidationResult {
   readonly diagnostics: readonly ArchiMateDiagnostic[];
 }
 
-export class DiagnosticCollector {
+/** The semantic validator can report into one document or a collection of source documents. */
+export interface DeclarationDiagnostics {
+  readonly hasErrors: boolean;
+  error(code: ArchiMateErrorCode, token: IToken, message: string): void;
+  warning(code: ArchiMateWarningCode, start: IToken, end: IToken, message: string, related?: readonly IToken[]): void;
+  line(token: IToken): number;
+}
+
+export class DiagnosticCollector implements DeclarationDiagnostics {
   readonly diagnostics: ArchiMateDiagnostic[] = [];
 
   constructor(

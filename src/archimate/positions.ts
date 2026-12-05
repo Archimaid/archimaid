@@ -1,6 +1,6 @@
 import type { IToken } from 'chevrotain';
-import type { DiagnosticCollector, Report } from './diagnostics.js';
-import type { AnchorEntry, Declaration, ElementPositionEntry, PositionsDeclaration } from './grammar.js';
+import type { DeclarationDiagnostics, Report } from './diagnostics.js';
+import type { AnchorEntry, ElementPositionEntry, PositionsDeclaration } from './grammar.js';
 import { connectorNotations } from './lexer.js';
 import type {
   ArchiMateAnchor,
@@ -12,7 +12,10 @@ import type {
 } from './model.js';
 import { withSuggestion } from './suggestions.js';
 
-type PositionedEntity = Extract<Declaration, { kind: 'element' | 'relationship' | 'note' }>;
+export type PositionedEntity =
+  | { readonly kind: 'element'; readonly id: IToken }
+  | { readonly kind: 'relationship' }
+  | { readonly kind: 'note'; readonly id: IToken; readonly anchor?: IToken };
 
 const sides: readonly ArchiMateSide[] = ['T', 'R', 'B', 'L'];
 // The smallest element or note, 124 by 54 pixels, rounded up to 20-pixel grid units.
@@ -29,7 +32,7 @@ export interface PositionContext {
   readonly entities: ReadonlyMap<string, PositionedEntity>;
   readonly relationships: readonly ArchiMateRelationship[];
   readonly nesting: readonly ArchiMateNesting[];
-  readonly diagnostics: DiagnosticCollector;
+  readonly diagnostics: DeclarationDiagnostics;
   readonly report: Report;
 }
 
@@ -202,7 +205,7 @@ function warnOnCrowding(
   positions: readonly ArchiMatePosition[],
   parents: ReadonlyMap<string, string>,
   entries: ReadonlyMap<string, ElementPositionEntry>,
-  diagnostics: DiagnosticCollector,
+  diagnostics: DeclarationDiagnostics,
 ): void {
   const footprints = new Map<string, Footprint>();
   const children = new Map<string | undefined, ArchiMatePosition[]>();

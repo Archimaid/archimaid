@@ -1,7 +1,7 @@
 import type { IToken } from 'chevrotain';
 import { elementTypes, getElementType, getRelationshipNotation, relationshipTypes } from './catalogue.js';
 import type { AccessMode } from './catalogue.js';
-import type { DiagnosticCollector, Report } from './diagnostics.js';
+import type { DeclarationDiagnostics, Report } from './diagnostics.js';
 import type { ConnectorDeclaration, Declaration, PositionsDeclaration, RelationshipDeclaration } from './grammar.js';
 import { accDescrBlock, connectorNotations, metadata, quotedTextPattern } from './lexer.js';
 import type {
@@ -14,10 +14,11 @@ import type {
   ArchiMateNesting,
   ArchiMateNote,
   ArchiMateRelationship,
+  ArchiMateSemanticModel,
 } from './model.js';
 import { validateNesting } from './nesting.js';
 import type { NestingDeclaration } from './nesting.js';
-import { validatePositions, type ValidatedPositions } from './positions.js';
+import { validatePositions, type PositionedEntity, type ValidatedPositions } from './positions.js';
 import type { SourceStatements } from './sources.js';
 import { withSuggestion } from './suggestions.js';
 
@@ -145,7 +146,7 @@ interface CollectedDeclarations {
 }
 
 interface ValidationContext {
-  readonly diagnostics: DiagnosticCollector;
+  readonly diagnostics: DeclarationDiagnostics;
   readonly report: Report;
   readonly entities: ReadonlyMap<string, EntityDeclaration>;
   // Generated shorthand IDs must avoid every declared ID and every ID generated before them.
@@ -243,6 +244,14 @@ function collectDeclarations(declarations: readonly Declaration[], report: Repor
   };
   for (const statement of declarations) {
     switch (statement.kind) {
+      case 'include':
+      case 'exclude':
+        report(
+          'INVALID_VIEW_STATEMENT',
+          statement.bounds.first,
+          'Selections belong in an archimate-view-beta document.',
+        );
+        break;
       case 'direction':
       case 'layout':
       case 'metadata':
@@ -320,7 +329,12 @@ function readLink(statement: ClickDeclaration, report: Report): ArchiMateLink | 
   return { href, ...(tooltip !== undefined && { tooltip }), ...(target && { target }) };
 }
 
-function buildNotes(collected: CollectedDeclarations, report: Report): ArchiMateNote[] {
+function buildNotes(
+  collected: Pick<CollectedDeclarations, 'notes'> & {
+    readonly entities: ReadonlyMap<string, Pick<Declaration, 'kind'>>;
+  },
+  report: Report,
+): ArchiMateNote[] {
   const notes: ArchiMateNote[] = [];
   for (const statement of collected.notes) {
     if (statement.anchor && collected.entities.get(statement.anchor.image)?.kind !== 'element') {
@@ -408,6 +422,7 @@ function warnOnRepeatedShorthand(
     statement.label ?? statement.target,
     `This relationship repeats the one on line ${context.diagnostics.line(original.source)}. ` +
       'Remove the copy, or use the long form with distinct IDs if both are intended.',
+    [original.source],
   );
 }
 
@@ -538,7 +553,7 @@ export interface ValidatedDeclarations {
 // The checks run in a fixed order because parseArchiMate throws the first error found.
 export function validateDeclarations(
   declarations: Declaration[],
-  diagnostics: DiagnosticCollector,
+  diagnostics: DeclarationDiagnostics,
 ): ValidatedDeclarations | undefined {
   const report: Report = (code, token, message) => {
     diagnostics.error(code, token, message);
@@ -592,6 +607,63 @@ export function validateDeclarations(
         if (!relationship) throw new Error('A relationship statement has no relationship in the model.');
         return { id: relationship.id, statement };
       }),
+      notes: collected.notes,
+      positions: statements,
+    },
+  };
+}
+
+/** Validate presentation against selected canonical data, without fabricating model declarations. */
+export function validateViewPresentation(
+  declarations: readonly Declaration[],
+  model: ArchiMateSemanticModel,
+  includes: ReadonlyMap<string, IToken>,
+  reservedIds: ReadonlySet<string>,
+  diagnostics: DeclarationDiagnostics,
+): ValidatedDeclarations | undefined {
+  const report: Report = (code, token, message) => {
+    diagnostics.error(code, token, message);
+  };
+  const hasErrors = () => diagnostics.hasErrors;
+  const collected = collectDeclarations(declarations, report);
+  const entities = new Map<string, PositionedEntity>();
+  for (const [id, token] of includes) entities.set(id, { kind: 'element', id: token });
+  for (const relationship of model.relationships) entities.set(relationship.id, { kind: 'relationship' });
+  for (const note of collected.notes) {
+    if (reservedIds.has(note.id.image)) {
+      report('DUPLICATE_ID', note.id, 'Note ID "' + note.id.image + '" is already used by the shared model.');
+    } else {
+      entities.set(note.id.image, note);
+    }
+  }
+  const notes = buildNotes({ notes: collected.notes, entities }, report);
+  const nesting = validateNesting(collected.nesting, entities, {
+    relationships: model.relationships,
+    relationshipsById: new Map(model.relationships.map((entry) => [entry.id, entry])),
+    invalidRelationshipIds: new Set(),
+    unknownEndpointIds: new Set(),
+    report,
+  });
+  // Invalid nesting can contain cycles. Never pass it to topology-dependent position validation.
+  if (hasErrors()) return undefined;
+  const { positions, anchors, statements } = validatePositions({
+    blocks: collected.positions,
+    layout: collected.settings.layout,
+    layoutToken: collected.settings.layoutToken,
+    entities,
+    relationships: model.relationships,
+    nesting,
+    diagnostics,
+    report,
+  });
+  if (hasErrors()) return undefined;
+  return {
+    model: buildModel(collected.settings, { ...model, notes, nesting, positions, anchors }),
+    statements: {
+      elements: [],
+      descriptions: new Map(),
+      clicks: new Map(),
+      relationships: [],
       notes: collected.notes,
       positions: statements,
     },

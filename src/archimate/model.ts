@@ -64,14 +64,18 @@ export interface ArchiMateAnchor {
   readonly target?: ArchiMateSide;
 }
 
-export interface ArchiMateModel {
+/** Canonical model data, independent of any diagram's presentation. */
+export interface ArchiMateSemanticModel {
+  readonly elements: readonly ArchiMateElement[];
+  readonly relationships: readonly ArchiMateRelationship[];
+}
+
+export interface ArchiMateModel extends ArchiMateSemanticModel {
   readonly direction: ArchiMateDirection;
   readonly layout?: ArchiMateLayout;
   readonly title?: string;
   readonly accTitle?: string;
   readonly accDescription?: string;
-  readonly elements: readonly ArchiMateElement[];
-  readonly relationships: readonly ArchiMateRelationship[];
   readonly notes?: readonly ArchiMateNote[];
   readonly nesting?: readonly ArchiMateNesting[];
   // Read only in custom layout; other layouts ignore them.

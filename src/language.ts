@@ -37,9 +37,21 @@ export type {
   ArchiMateLink,
   ArchiMateLinkTarget,
   ArchiMateModel,
+  ArchiMateSemanticModel,
   ArchiMateNesting,
   ArchiMateNote,
   ArchiMatePosition,
   ArchiMateRelationship,
   ArchiMateSide,
 } from './archimate/model.js';
+export { validateArchiMateModel } from './repository/model.js';
+export type {
+  ArchiMateFileSourceSpan,
+  ArchiMateModelDiagnostic,
+  ArchiMateModelSource,
+  ArchiMateModelValidationResult,
+  ArchiMateSharedModelSources,
+} from './repository/model.js';
+export { resolveArchiMateView } from './views/resolve.js';
+export type { ArchiMateViewSources, ArchiMateViewValidationResult } from './views/resolve.js';
+export { serializeArchiMate } from './archimate/serialize.js';

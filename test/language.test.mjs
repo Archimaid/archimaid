@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { relationshipTypes } from '../dist/archimate/catalogue.js';
 import { ArchiMateError, parseArchiMate, relationshipConnectors } from '../dist/archimate/parser.js';
-import { validateArchiMate } from '../dist/language.js';
+import { validateArchiMate, validateArchiMateModel } from '../dist/language.js';
 
 test('parses forward references, comments, CRLF, metadata and quoted Unicode text', () => {
   const diagram = [
@@ -990,4 +990,249 @@ test('exports the grid geometry that positions refer to', async () => {
   const language = await import('../dist/language.js');
   assert.equal(language.gridUnit, 20);
   assert.equal(language.layoutPadding, 24);
+});
+
+test('shared models resolve forward references, descriptions and links across source files', () => {
+  const inputs = Object.freeze([
+    Object.freeze({
+      file: 'relationships.mmd',
+      source: 'archimate-model-beta\nrelationship serving supports crm -> sales',
+    }),
+    Object.freeze({ file: 'business.mmd', source: 'archimate-model-beta\nelement businessProcess sales "Sales"' }),
+    Object.freeze({
+      file: 'metadata.mmd',
+      source: 'archimate-model-beta\ndescription crm "Customer records"\nclick crm href "https://example.com/crm"',
+    }),
+    Object.freeze({ file: 'applications.mmd', source: 'archimate-model-beta\nelement applicationComponent crm "CRM"' }),
+  ]);
+  const result = validateArchiMateModel(inputs);
+  assert.deepEqual(result.diagnostics, []);
+  assert.deepEqual(result.model, {
+    elements: [
+      { id: 'sales', type: 'businessProcess', name: 'Sales' },
+      {
+        id: 'crm',
+        type: 'applicationComponent',
+        name: 'CRM',
+        description: 'Customer records',
+        link: { href: 'https://example.com/crm' },
+      },
+    ],
+    relationships: [{ id: 'supports', type: 'serving', source: 'crm', target: 'sales' }],
+  });
+  const reversed = validateArchiMateModel(inputs.toReversed());
+  assert.deepEqual(reversed.diagnostics, []);
+  assert.deepEqual(reversed.model.relationships, result.model.relationships);
+  assert.deepEqual(
+    reversed.model.elements.toSorted((a, b) => a.id.localeCompare(b.id)),
+    result.model.elements.toSorted((a, b) => a.id.localeCompare(b.id)),
+  );
+  assert.equal(result.sources.elements.get('crm').file, 'applications.mmd');
+  assert.equal(result.sources.relationships.get('supports').file, 'relationships.mmd');
+  assert.equal(result.sources.descriptions.get('crm').file, 'metadata.mmd');
+  assert.equal(result.sources.links.get('crm').file, 'metadata.mmd');
+});
+
+test('shared models report duplicate IDs with both original file locations', () => {
+  for (const id of ['crm', '__proto__']) {
+    const inputs = [
+      {
+        file: 'first.mmd',
+        source: 'archimate-model-beta\nelement applicationComponent ' + id + ' "CRM"',
+        lineOffset: 4,
+      },
+      {
+        file: 'second.mmd',
+        source: 'archimate-model-beta\nrelationship association ' + id + ' ' + id + ' -> ' + id,
+        lineOffset: 10,
+      },
+    ];
+    const result = validateArchiMateModel(inputs);
+    assert.equal(result.model, undefined);
+    assert.equal(result.sources, undefined);
+    const duplicate = result.diagnostics.find(({ code }) => code === 'DUPLICATE_ID');
+    assert.equal(duplicate.file, 'second.mmd');
+    assert.equal(duplicate.line, 12);
+    assert.equal(duplicate.column, 26);
+    assert.equal(duplicate.related[0].file, 'first.mmd');
+    assert.equal(duplicate.related[0].line, 6);
+    assert.equal(inputs[0].source.slice(duplicate.related[0].offset, duplicate.related[0].endOffset), id);
+  }
+  const repeatedRelationship = validateArchiMateModel([
+    { file: 'elements.mmd', source: 'archimate-model-beta\nelement applicationComponent a "A"' },
+    { file: 'r1.mmd', source: 'archimate-model-beta\nrelationship association r a -> a' },
+    { file: 'r2.mmd', source: 'archimate-model-beta\nrelationship association r a -> a' },
+  ]);
+  assert.equal(repeatedRelationship.diagnostics[0].related[0].file, 'r1.mmd');
+});
+
+test('shared-model validation retains file ranges for independent semantic errors', () => {
+  const result = validateArchiMateModel([
+    { file: 'apps.mmd', source: 'archimate-model-beta\nelement applicationComponent crm "CRM"' },
+    {
+      file: 'relationships.mmd',
+      source: 'archimate-model-beta\nrelationship serving broken crm -> missing',
+      lineOffset: 20,
+    },
+    {
+      file: 'metadata.mmd',
+      source: 'archimate-model-beta\ndescription absent "Missing"\nclick crm href "javascript:alert(1)"',
+    },
+  ]);
+  assert.equal(result.model, undefined);
+  assert.deepEqual(
+    result.diagnostics.map(({ file, line, column, code }) => ({ file, line, column, code })),
+    [
+      { file: 'relationships.mmd', line: 22, column: 36, code: 'UNKNOWN_ELEMENT' },
+      { file: 'metadata.mmd', line: 2, column: 13, code: 'UNKNOWN_ELEMENT' },
+      { file: 'metadata.mmd', line: 3, column: 16, code: 'INVALID_LINK' },
+    ],
+  );
+});
+
+test('model documents reject presentation, notes and element blocks', () => {
+  for (const statement of [
+    'direction LR',
+    'layout graph',
+    'title: Shared model',
+    'accTitle: Model',
+    'accDescr { Model }',
+    'note review "Review"',
+    'nest crm in suite',
+    'positions {\n}',
+    'element applicationComponent suite "Suite" {\n}',
+    'element applicationComponent suite "Suite" {\nelement applicationComponent crm "CRM"\n}',
+  ]) {
+    const result = validateArchiMateModel([{ file: 'model.mmd', source: 'archimate-model-beta\n' + statement }]);
+    assert.equal(result.model, undefined, statement);
+    assert.ok(
+      result.diagnostics.some(({ code }) => code === 'INVALID_MODEL_STATEMENT'),
+      statement,
+    );
+    assert.ok(result.diagnostics.every(({ file }) => file === 'model.mmd'));
+  }
+});
+
+test('model parsing collects primary syntax errors per file and recovers for subsequent calls', () => {
+  const result = validateArchiMateModel([
+    { file: 'syntax.mmd', source: 'archimate-model-beta\nelement applicationComponent', lineOffset: 5 },
+    { file: 'lexical.mmd', source: 'archimate-model-beta\n#', lineOffset: 10 },
+    { file: 'frontmatter.mmd', source: '---\nname: unclosed\narchimate-model-beta', lineOffset: 15 },
+    { file: 'relations.mmd', source: 'archimate-model-beta\nrelationship association pending a -> b' },
+  ]);
+  assert.deepEqual(
+    result.diagnostics.map(({ file, code, line }) => ({ file, code, line })),
+    [
+      { file: 'syntax.mmd', code: 'SYNTAX_ERROR', line: 7 },
+      { file: 'lexical.mmd', code: 'LEXICAL_ERROR', line: 12 },
+      { file: 'frontmatter.mmd', code: 'SYNTAX_ERROR', line: 16 },
+    ],
+  );
+  assert.equal(result.model, undefined);
+  assert.deepEqual(validateArchiMateModel([{ file: 'empty.mmd', source: 'archimate-model-beta' }]).model, {
+    elements: [],
+    relationships: [],
+  });
+  assert.equal(parseArchiMate('archimate-beta').elements.length, 0);
+});
+
+test('shared-model source spans slice the original BOM/frontmatter/CRLF and Unicode inputs', () => {
+  const inputs = [
+    {
+      file: 'apps.mmd',
+      lineOffset: 7,
+      source:
+        '\uFEFF---\r\nname: source\r\n---\r\narchimate-model-beta\r\n  element applicationComponent crm "CRM 📦" %% comment\r\n',
+    },
+    {
+      file: 'metadata.mmd',
+      lineOffset: 12,
+      source:
+        '\uFEFFarchimate-model-beta\r\n  description crm "Keeps \\"priority\\" customers 📦"\r\n  click crm href "https://example.com" "Runbook" _blank\r\n',
+    },
+    {
+      file: 'relationships.mmd',
+      source: 'archimate-model-beta\n  relationship association self crm -> crm label "References"',
+    },
+  ];
+  const result = validateArchiMateModel(inputs);
+  assert.deepEqual(result.diagnostics, []);
+  const spans = [
+    result.sources.elements.get('crm'),
+    result.sources.descriptions.get('crm'),
+    result.sources.links.get('crm'),
+    result.sources.relationships.get('self'),
+  ];
+  const expected = [
+    'element applicationComponent crm "CRM 📦"',
+    'description crm "Keeps \\"priority\\" customers 📦"',
+    'click crm href "https://example.com" "Runbook" _blank',
+    'relationship association self crm -> crm label "References"',
+  ];
+  for (const [index, span] of spans.entries()) {
+    const input = inputs.find(({ file }) => file === span.file);
+    assert.equal(input.source.slice(span.offset, span.endOffset), expected[index]);
+    assert.equal(span.column, 3);
+  }
+  assert.equal(spans[0].line, 12);
+  assert.equal(spans[1].line, 14);
+  assert.equal(spans[2].line, 15);
+  assert.equal(result.model.elements[0].description, 'Keeps "priority" customers 📦');
+});
+
+test('explicit model identities survive label changes, file moves and source reordering', () => {
+  const before = [
+    { file: 'apps.mmd', source: 'archimate-model-beta\nelement applicationComponent crm "Legacy CRM"' },
+    { file: 'relations.mmd', source: 'archimate-model-beta\nrelationship association refers crm -> crm' },
+  ];
+  const after = [
+    before[1],
+    { file: 'customer/apps.mmd', source: before[0].source.replace('Legacy CRM', 'Customer platform') },
+  ];
+  const first = validateArchiMateModel(before);
+  const second = validateArchiMateModel(after);
+  assert.deepEqual(first.diagnostics, []);
+  assert.deepEqual(second.diagnostics, []);
+  assert.deepEqual(second.model.relationships, first.model.relationships);
+  assert.equal(second.model.elements[0].id, first.model.elements[0].id);
+  assert.equal(second.model.elements[0].name, 'Customer platform');
+  assert.equal(second.sources.elements.get('crm').file, 'customer/apps.mmd');
+});
+
+test('shared models preserve shorthand validation and source ownership without promising collision suffix stability', () => {
+  const result = validateArchiMateModel([
+    {
+      file: 'apps.mmd',
+      source:
+        'archimate-model-beta\nelement applicationComponent crm "CRM"\nelement applicationComponent crm__association__crm "Reserved ID"',
+    },
+    { file: 'r1.mmd', source: 'archimate-model-beta\ncrm --- crm' },
+    { file: 'r2.mmd', source: 'archimate-model-beta\ncrm --- crm' },
+  ]);
+  assert.deepEqual(
+    result.model.relationships.map(({ id }) => id),
+    ['crm__association__crm_2', 'crm__association__crm_3'],
+  );
+  assert.equal(result.sources.relationships.get('crm__association__crm_2').file, 'r1.mmd');
+  assert.equal(result.sources.relationships.get('crm__association__crm_3').file, 'r2.mmd');
+  assert.equal(result.diagnostics[0].code, 'DUPLICATE_RELATIONSHIP');
+  assert.equal(result.diagnostics[0].file, 'r2.mmd');
+  assert.equal(result.diagnostics[0].related[0].file, 'r1.mmd');
+  assert.equal(result.diagnostics[0].severity, 'warning');
+});
+
+test('model and diagram entry points keep distinct headers and standalone resolution behavior', () => {
+  assert.equal(validateArchiMate('archimate-model-beta').diagnostics[0].code, 'SYNTAX_ERROR');
+  for (const source of ['archimate-beta', 'archimate-model-beta-extra', '']) {
+    assert.equal(validateArchiMateModel([{ file: 'wrong.mmd', source }]).diagnostics[0].code, 'SYNTAX_ERROR');
+  }
+  assert.equal(
+    parseArchiMate('archimate-beta\nelement applicationComponent archimate-model-beta "Header-shaped ID"').elements[0]
+      .id,
+    'archimate-model-beta',
+  );
+  const standalone = validateArchiMate('archimate-beta\nrelationship serving supports crm -> sales');
+  assert.equal(standalone.model, undefined);
+  assert.equal(standalone.diagnostics[0].code, 'UNKNOWN_ELEMENT');
+  assert.deepEqual(validateArchiMateModel([]).model, { elements: [], relationships: [] });
 });

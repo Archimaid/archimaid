@@ -120,23 +120,25 @@ export interface SourceLocation {
   readonly offsetShift: number;
 }
 
-export function locateSources(statements: SourceStatements, location: SourceLocation): ArchiMateSourceMap {
-  const span = (first: IToken, last: IToken = first): ArchiMateSourceSpan => {
-    const { startLine, startColumn, startOffset } = first;
-    const { endLine, endColumn, endOffset } = last;
-    if (startLine === undefined || startColumn === undefined || endLine === undefined || endColumn === undefined) {
-      throw new Error(`Token "${first.image}" has no source position.`);
-    }
-    if (endOffset === undefined) throw new Error(`Token "${last.image}" has no end offset.`);
-    return {
-      line: startLine + location.lineOffset,
-      column: startColumn,
-      endLine: endLine + location.lineOffset,
-      endColumn: endColumn + 1,
-      offset: startOffset + location.offsetShift,
-      endOffset: endOffset + 1 + location.offsetShift,
-    };
+export function locateSourceSpan(first: IToken, last: IToken, location: SourceLocation): ArchiMateSourceSpan {
+  const { startLine, startColumn, startOffset } = first;
+  const { endLine, endColumn, endOffset } = last;
+  if (startLine === undefined || startColumn === undefined || endLine === undefined || endColumn === undefined) {
+    throw new Error(`Token "${first.image}" has no source position.`);
+  }
+  if (endOffset === undefined) throw new Error(`Token "${last.image}" has no end offset.`);
+  return {
+    line: startLine + location.lineOffset,
+    column: startColumn,
+    endLine: endLine + location.lineOffset,
+    endColumn: endColumn + 1,
+    offset: startOffset + location.offsetShift,
+    endOffset: endOffset + 1 + location.offsetShift,
   };
+}
+
+export function locateSources(statements: SourceStatements, location: SourceLocation): ArchiMateSourceMap {
+  const span = (first: IToken, last: IToken = first): ArchiMateSourceSpan => locateSourceSpan(first, last, location);
   const statementSpan = ({ first, last }: TokenBounds): ArchiMateSourceSpan => span(first, last);
   const optional = (first: IToken | undefined, last: IToken | undefined): ArchiMateSourceSpan | undefined =>
     first && last ? span(first, last) : undefined;

@@ -23,6 +23,26 @@ archimate-beta
   note review "Confirm retry behaviour" on suite
 ```
 
+## Shared model sources (experimental)
+
+For shared semantic models, start each source with `archimate-model-beta` and use `validateArchiMateModel([{ file, source, lineOffset? }, ...])` from `archimaid/language`. Resolve all model sources together. Elements, descriptions, links and relationships may refer across files. The API returns elements and relationships without diagram presentation, and file-aware diagnostics with `related` locations for duplicate IDs. It retains original declaration spans for elements, relationships, descriptions and links. Use explicit relationship IDs for durable identity; generated shorthand collision suffixes may change with source order.
+
+Do not put layout, direction, metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Repository manifests and commands are available through the Node adapter and CLI; properties and query views follow in phase 02. Existing self-contained diagrams still use `archimate-beta`.
+
+## Curated views (experimental)
+
+Use `resolveArchiMateView(validatedSemanticModel, { file, source, lineOffset? })` from `archimaid/language` with an `archimate-view-beta` source. Get the semantic model from `validateArchiMateModel` first. `include crm, sales` selects canonical elements; repeated includes are idempotent. Relationships between included endpoints appear automatically; `exclude relationshipId` hides a visible one. Unknown/non-visible exclusions and repeated exclusions fail validation. Query selectors are phase 02.
+
+`include suite { … }` nests child includes, using the existing relationship inference and nesting rules; use `nest crm in suite via contains_crm` to choose an explicit meaning when necessary. Include blocks accept include, note and nest statements. Views own notes, layout, direction, accessibility metadata, nesting and positions. They cannot redefine elements, relationships, descriptions or links (`INVALID_VIEW_STATEMENT`). Missing selection references produce `INVALID_VIEW_REFERENCE`. Notes must not reuse any canonical ID and may anchor only on selected elements. The resolver returns the existing diagram model without changing shared definitions, plus file-aware diagnostics and include/exclude and presentation source maps.
+
+Model and view headers are resolved with `archimaid repository validate <root|manifest>` and `archimaid repository compile <root|manifest> <view-relative-path> <output.mmd|->`. Mermaid renders the compiled self-contained diagram. Keep ordinary single-file diagrams on `archimate-beta`.
+
+## Local repositories
+
+Use manifest version 1 in `archimaid.json`: `{ "version": 1, "model": ["model"], "views": ["views"] }`. Model/view arrays accept explicit relative files and directories; these folder names are the defaults, not required structure. No globs, parent paths or absolute paths. Discovery recursively loads `.mmd`/`.mermaid`, sorts deterministically, deduplicates overlaps and rejects conflicting roles. Hidden entries, node_modules and discovered symlinks are skipped; explicit symlinks and paths escaping the root fail. Set `views: []` for a model-only repository.
+
+Use `loadArchiMateRepository` from `archimaid/repository` only in Node. Browser hosts use `archimaid/language`. All views must validate before compilation succeeds. Compile output `-` contains only source on stdout; diagnostics go to stderr in every format. Other output files are written atomically, and compilation refuses to overwrite canonical inputs. `serializeArchiMate` preserves a validated diagram model as standalone source, including its explicit IDs and presentation. See the [workflow](../../docs/repository-workflow.md) for the manifest, APIs and CI.
+
 ## Layout
 
 - Omit `layout` and `direction` to use architecture layout by default, or select it explicitly with `layout architecture`. Occupied rows follow Strategy, Business, Application, Technology (including Physical), and Implementation & Migration. Relationships guide the placement of connected elements within and across layers. Motivation sits at the top, near the chains it connects to.

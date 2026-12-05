@@ -11,6 +11,7 @@ import {
   type OutputFormat,
   type ReportOutput,
 } from './cli/report.js';
+import { compileRepositoryView, validateRepository } from './cli/repository.js';
 import { collectSources, stdinName } from './cli/sources.js';
 import { validateArchiMate } from './language.js';
 import type { ArchiMateBackground } from './index.js';
@@ -18,6 +19,8 @@ import type { ArchiMateBackground } from './index.js';
 const usage = `Usage:
   archimaid validate [--format text|json|github] <file|directory|->...
   archimaid render [--theme default|base|dark|forest|neutral] [--background theme|transparent] <input.mmd|-> <output.svg>
+  archimaid repository validate [--format text|json|github] <directory|archimaid.json>
+  archimaid repository compile [--format text|json|github] <directory|archimaid.json> <view-relative-path> <output.mmd|->
   archimaid --version
   archimaid --help
 
@@ -121,6 +124,25 @@ async function main(args: readonly string[]): Promise<number> {
     return 0;
   }
   const [command, ...inputs] = positionals;
+  if (command === 'repository') {
+    if (values.theme !== undefined || values.background !== undefined)
+      throw new UsageError('--theme and --background apply to render only.');
+    const format = oneOf('format', values.format, outputFormats) ?? 'text';
+    const [action, input, view, output, ...extra] = inputs;
+    if (action === 'validate' && input !== undefined && view === undefined) return validateRepository(input, format);
+    if (
+      action === 'compile' &&
+      input !== undefined &&
+      view !== undefined &&
+      output !== undefined &&
+      extra.length === 0
+    ) {
+      return compileRepositoryView(input, view, output, format);
+    }
+    throw new UsageError(
+      'repository needs validate <directory|manifest> or compile <directory|manifest> <view> <output.mmd|->.',
+    );
+  }
   if (command === 'validate') {
     if (values.theme !== undefined || values.background !== undefined) {
       throw new UsageError('--theme and --background apply to render only.');

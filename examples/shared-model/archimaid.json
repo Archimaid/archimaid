@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "model": ["application.mmd", "business.mmd", "relationships.mmd", "technology.mmd"],
+  "views": ["views"]
+}

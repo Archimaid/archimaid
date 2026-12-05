@@ -282,6 +282,93 @@ const renamed = source.slice(0, name.offset) + '"Customer data platform"' + sour
 
 The same entry point exports `elementTypes`, `relationshipTypes` and `relationshipNames` for tooling that needs the catalogue. [Type reference](docs/reference.md)
 
+### Shared model foundation (phase 01, experimental)
+
+The first shared-model increment adds `validateArchiMateModel(inputs)` from `archimaid/language`. Each input supplies `{ file, source, lineOffset? }`; the API does not read files. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
+
+```js
+import { validateArchiMateModel } from 'archimaid/language';
+
+const result = validateArchiMateModel([
+  {
+    file: 'application.mmd',
+    source: 'archimate-model-beta\nelement applicationComponent crm "CRM"',
+  },
+  {
+    file: 'business.mmd',
+    source: 'archimate-model-beta\nelement businessProcess sales "Sales"',
+  },
+  {
+    file: 'relationships.mmd',
+    source: 'archimate-model-beta\nrelationship serving supports_sales crm -> sales',
+  },
+]);
+console.log(result.model?.elements);
+console.log(result.diagnostics);
+```
+
+The result has `{ model, sources, diagnostics }`. `model` is an `ArchiMateSemanticModel`: elements and relationships without diagram settings. It and `sources` are omitted on errors. Each diagnostic adds `file` to the usual range fields; duplicate IDs and repeated shorthand relationships also have `related` spans pointing to the first declaration. Diagnostics and model arrays retain input order, with diagnostics sorted by position within each input. A malformed source suppresses graph resolution to avoid misleading missing-reference errors; each malformed input still reports its own primary error. An empty input list yields an empty model.
+
+`sources.elements`, `.relationships`, `.descriptions` and `.links` map IDs to whole declaration spans, each with `file`, line/column ranges and original UTF-16 offsets. Descriptions and links can originate in different files from their element. `lineOffset` affects reported lines, not offsets into the supplied text. BOM, frontmatter and CRLF remain accounted for.
+
+Use explicit relationship IDs for durable repository references. Shorthand IDs preserve existing collision-suffix behavior and can change when declarations are reordered. Existing `archimate-beta` diagrams, `parseArchiMate`, `validateArchiMate`, Mermaid rendering and CLI commands retain their single-diagram behavior. The repository CLI loads these model sources through a versioned manifest; typed properties, queries and impact analysis are phase 02. See the [enterprise repository roadmap](docs/enterprise-repository-roadmap.md).
+
+### Curated views (phase 01, experimental)
+
+`resolveArchiMateView(model, input)` projects an already validated `ArchiMateSemanticModel` into a diagram without changing the canonical data. Obtain that semantic model from `validateArchiMateModel`. The input supplies `{ file, source, lineOffset? }`, with an `archimate-view-beta` header:
+
+```text
+archimate-view-beta
+  title: Sales application landscape
+  include crm, sales
+  note review "Confirm customer ownership." on crm
+  layout architecture
+```
+
+```js
+import { resolveArchiMateView, validateArchiMateModel } from 'archimaid/language';
+
+const shared = validateArchiMateModel(modelSources);
+if (shared.model) {
+  const view = resolveArchiMateView(shared.model, {
+    file: 'views/sales.mmd',
+    source: 'archimate-view-beta\ninclude crm, sales',
+  });
+  console.log(view.model, view.diagnostics);
+}
+```
+
+`include a, b` selects canonical elements. Repeated includes are idempotent and preserve first-inclusion order. All canonical relationships whose endpoints are selected appear in model order. `exclude relationshipId` hides a visible relationship; unknown, non-visible or repeated exclusions are errors. These are the current experimental beta selection rules. Query selectors remain phase 02.
+
+Use `include parent { … }` to nest selected children, with one parent ID before the brace:
+
+```text
+archimate-view-beta
+  include suite {
+    include crm, erp
+  }
+```
+
+Include blocks accept child includes, notes and `nest` declarations. They use the existing nesting rules: one unambiguous supporting relationship gives the enclosure semantic meaning; without one it groups visually. Use top-level `include suite, crm` plus `nest crm in suite via contains_crm` to choose among several relationships. Excluded relationships cannot supply nesting meaning. Cycles, self-nesting and multiple parents are errors.
+
+Views allow existing titles, accessibility metadata, direction, layout, notes, `nest` and `positions`. Notes may refer only to selected elements, and their IDs cannot shadow any canonical element or relationship, even if omitted or excluded. Declare elements, relationships, descriptions and links in model sources; they produce `INVALID_VIEW_STATEMENT` in a view. Invalid selection references produce `INVALID_VIEW_REFERENCE`. Existing position warnings retain their behavior and point to view statements; unknown position targets are warnings rather than selection errors.
+
+The result has `{ model, sources, diagnostics }`. `model` is the existing renderable `ArchiMateModel`, with a new container and arrays that share readonly canonical entities. It and `sources` are omitted on errors. Diagnostics include the view's `file` and original ranges. `sources.includes` and `.excludes` map IDs to their first reference spans with `file` and UTF-16 offsets; `.notes`, `.positions`, `.anchors` and optional `.positionsBlock` retain their existing detailed source-map shapes. Offsets refer to the supplied source, including BOM, frontmatter and CRLF; `lineOffset` affects reported lines only.
+
+See the two reusable examples under `examples/shared-model/views/`. Repository discovery and CLI compilation are available through the repository commands below. Mermaid still does not directly load unresolved view sources. The resolver is browser-independent; Studio and other hosts can use the same API. A Mermaid host still requires a self-contained diagram or an integration that passes the resolved model to the renderer.
+
+### Local architecture repositories
+
+A versioned `archimaid.json` selects canonical model files and curated views. The Node-only adapter is exported as `loadArchiMateRepository` from `archimaid/repository`; browser hosts keep using the text-based APIs from `archimaid/language`. `serializeArchiMate` turns a validated diagram model into deterministic self-contained source.
+
+```sh
+node dist/cli.js repository validate examples/shared-model --format github
+node dist/cli.js repository compile examples/shared-model views/sales-landscape.mmd /tmp/sales.mmd
+node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
+```
+
+These commands are available in this source checkout after building; they have not been published yet. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior, CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
+
 ## Coverage
 
 The renderer supports the default figures for all 60 concrete elements and all 11 relationship types in the bundled catalogue. The [type reference](docs/reference.md) lists every element and relationship key with its name, layer and shorthand connector. Access accepts `access read`, `access write`, `access readWrite`, or `access unspecified`. Use `directed` for a directed Association. [Notation preview](examples/element-preview.svg)
