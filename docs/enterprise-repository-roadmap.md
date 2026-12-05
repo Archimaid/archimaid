@@ -1,16 +1,12 @@
 # Archimaid: Enterprise Architecture as Code
 
-Status: design and implementation roadmap. Phases 01 and 02 define the first major release, Archimaid 1.0. No release tag or publication is authorized by this document.
+Status: phases 01 and 02 are implemented and validated in the source checkout. Together they define the proposed scope of Archimaid 1.0; repository capabilities are not yet published. Phases 03–05 remain deferred.
 
-Saved: 2026-12-05.
+## Scope and architectural decisions
 
-## Provenance and decisions
+Archimaid provides the language and underlying model, repository and view capabilities. Studio is an interface that uses them. These responsibilities are logical modules within the current TypeScript package; separate packages or services require a demonstrated need.
 
-This document preserves the major ideas recovered from [Archimaid Repository Ideation](chatgpt-conversation://6b1466f1-e198-83ed-96fc-eac37967b9cb), incorporates the user's release decision, and adds explicit acceptance criteria and an incremental implementation plan. It is a design synthesis, not a verbatim transcript. The conversation reader supplied the original discussion through section 12 and the roadmap; the original section 13 and the end of the original release checklist were truncated. Unavailable wording is not reconstructed as a quotation.
-
-The existing `docs/proposal-model-and-views.md` is an earlier, untracked proposal and must remain intact. It assigns repository management to Studio. The user's clarification for this work supersedes that ownership boundary: **Archimaid provides the language and underlying model/repository/view capabilities; Studio is an interface that uses them.** Responsibilities are logical modules within the current TypeScript package initially. Separate packages or services require a demonstrated need.
-
-Examples below describe proposed behavior unless explicitly identified as implemented. Beta headers and the existing DSL should be preferred while syntax is being established. The original conversation's unversioned `.archi`/`.view` examples illustrate intent, not an already supported format. The existing model/view proposal supplies useful beta-syntax detail, but its open choices are not silently treated as settled.
+This roadmap records the design, acceptance criteria, implementation evidence and deferred capabilities. The [repository workflow](repository-workflow.md) is the authoring, API and CLI reference. Implemented sources use versioned beta headers; proposed future features are identified explicitly below.
 
 ## Vision and principles
 
@@ -34,8 +30,8 @@ The enterprise model is separate from diagrams, layout and Mermaid. Mermaid rema
 | Archimaid Views | View definitions and projections of the shared model | Curated views in 01; dynamic views in 02 |
 | Archimaid Renderer | Existing Mermaid/SVG rendering | Reuse existing renderer through resolved diagram models |
 | Archimaid CLI | Validation, compilation/builds, queries and automation | Repository validation/builds in 01; queries and analysis in 02 |
-| Archimaid Designer | Visual modelling and repository editing | Studio interface; deferred beyond 1.0 |
-| Archimaid Portal | Browsing the enterprise architecture | Studio interface; deferred beyond 1.0 |
+| Archimaid Designer | Visual modelling and repository editing | Repository editing interface in Studio; deferred beyond 1.0 |
+| Archimaid Portal | Browsing the enterprise architecture | Repository browsing interface in Studio; deferred beyond 1.0 |
 
 Keep semantic code browser-independent and filesystem-free. Put local file discovery/loading in a host adapter; the CLI and Studio use the same resolution and view-projection APIs. Preserve source origins for diagnostics and future precise editing. Resolve a view into the existing diagram model before rendering; a Mermaid text block cannot independently read other repository files.
 
@@ -47,7 +43,7 @@ An organization creates its own architecture Git repository, separate from the A
 
 ```text
 enterprise-architecture/
-  archimaid.json                 # Proposed manifest/root marker
+  archimaid.json                 # Versioned manifest/root marker
   model/
     strategy/capabilities.mmd
     business/processes.mmd
@@ -66,13 +62,13 @@ enterprise-architecture/
   .github/workflows/architecture.yml
 ```
 
-The original ideation used `archimaid.yaml`, `.archi` model files and `.view` files. The implemented local contract uses a versioned `archimaid.json` and standalone `.mmd`/`.mermaid` sources. Manifest version 1 selects explicit relative files and directories, with model/views folders as defaults; it does not support glob patterns or Markdown model/view extraction. Sources are loaded in deterministic lexical order and overlapping paths are deduplicated. Configuration and filesystem failures are structured diagnostics. See [the repository workflow](repository-workflow.md) for the full schema, Node API and CLI. Cross-repository imports remain deferred.
+The local repository contract uses a versioned `archimaid.json` and standalone `.mmd`/`.mermaid` sources. Manifest version 1 selects explicit relative files and directories, with model/views folders as defaults; it does not support glob patterns or Markdown model/view extraction. Sources are loaded in deterministic lexical order and overlapping paths are deduplicated. Configuration and filesystem failures are structured diagnostics. See [the repository workflow](repository-workflow.md) for the full schema, Node API and CLI. Cross-repository imports remain deferred.
 
 ## Shared semantic model
 
 Model sources declare canonical elements, descriptions, links and relationships. Relationship endpoints may refer forward or into another model file. Resolve all sources together before checking referential integrity; validating each file as a closed world and merging afterward is incorrect.
 
-Illustrative beta model source:
+A canonical model source:
 
 ```text
 archimate-model-beta
@@ -81,7 +77,14 @@ element applicationComponent erp "Enterprise Resource Planning"
 description crm "Manages customer information and interactions."
 ```
 
-Another source can declare `sales` and a third can declare:
+A business model source declares the process:
+
+```text
+archimate-model-beta
+element businessProcess sales "Sales"
+```
+
+A relationship source connects those canonical IDs:
 
 ```text
 archimate-model-beta
@@ -96,13 +99,13 @@ Model documents exclude direction, layout, nesting, positions, notes and diagram
 
 Curated views explicitly select shared IDs and hold titles, accessibility metadata, notes, nesting and layout. Resolving a view yields the current renderer's model shape. Model changes appear consistently in every referencing view; presentation changes do not mutate semantic definitions.
 
-The original ideation explicitly selected relationships. The existing proposal instead includes relationships whose endpoints are selected and offers `exclude relationshipId`. The curated-view increment implements the latter as experimental beta syntax: include elements explicitly, show canonical relationships between selected endpoints automatically, and allow explicit exclusions. Repeated includes are idempotent; repeated or non-visible exclusions are errors. These rules are documented and tested before any syntax freeze. Missing IDs, excluded relationships, endpoint visibility and nesting have source-aware diagnostics.
+Curated views use experimental beta syntax: include elements explicitly, show canonical relationships between selected endpoints automatically, and use `exclude relationshipId` for explicit exclusions. Repeated includes are idempotent; repeated or non-visible exclusions are errors. These rules are documented and tested before any syntax freeze. Missing IDs, excluded relationships, endpoint visibility and nesting have source-aware diagnostics.
 
-Dynamic views arrive in phase 02. Examples include all application components in the Customer Management domain, relationships between selected elements, and ERP neighbours to depth two. Curated views preserve an architect's narrative and predictable membership; dynamic views keep landscapes and inventories current. Both coexist. Define traversal direction, depth, relationship filters and deterministic ordering; do not imply that every traversed relationship proves a business impact.
+Dynamic views use `include query "<expression>"` to select elements by type, name, layer or typed property, for example all application components in the Customer Management domain. Relationships between selected endpoints are included automatically. Dependency analysis separately finds ERP neighbours to a specified depth; traversal is not a view selector. Curated views preserve an architect's narrative and predictable membership; dynamic views keep landscapes and inventories current. Both coexist. Define traversal direction, depth, relationship filters and deterministic ordering; do not imply that every traversed relationship proves a business impact.
 
 ## Properties and repository intelligence
 
-Organizations need owner, lifecycle, criticality, vendor, domain and application identifiers to build application portfolios, technology inventories and lifecycle reports. The original ideation used property blocks; the implemented phase 02 syntax is `property <id> <key> <string|number|boolean>` on canonical elements or relationships. Optional manifest schemas validate type, required keys, typed enums and concept scopes. Properties retain original declaration/key/value spans and survive view projection and compilation.
+Organizations need owner, lifecycle, criticality, vendor, domain and application identifiers to build application portfolios, technology inventories and lifecycle reports. The implemented property syntax is `property <id> <key> <string|number|boolean>` on canonical elements or relationships. Optional manifest schemas validate type, required keys, typed enums and concept scopes. Properties retain original declaration/key/value spans and survive view projection and compilation.
 
 Schemas define data types, required keys, allowed values and useful constraints. Reject invalid values with source locations. Index elements, relationships, incoming/outgoing dependencies, properties and view membership. Expose search/filtering and query APIs shared by CLI and Studio. Dependency and impact analysis should return paths, affected elements and affected views with explicit scope and limitations. Results are derived from the model's declared relationships.
 
@@ -114,7 +117,7 @@ Phase 03 adds semantic diffs: added/removed elements and relationships, renamed 
 
 Architecture policies can require application owners and lifecycle values, or warn when critical applications lack modelled hosting. Policies need rule IDs, target types/filters, severity and actionable diagnostics. A reusable policy collection could support continuous governance. Policy execution and PR automation are deferred; ordinary repository integrity checks and machine-readable CI diagnostics are phase 01.
 
-Keep three concerns distinct: repository integrity, organizational policy, and full ArchiMate relationship type-pair conformance. The checkout does not currently enforce Appendix B type pairs. The earlier proposal makes that a Studio launch prerequisite, with a pluggable-rule fallback if distributing the lookup needs permission. Track the dependency separately; do not claim structural validation establishes full specification conformance or distribute unapproved reference data.
+Keep three concerns distinct: repository integrity, organizational policy, and full ArchiMate relationship type-pair conformance. The validator does not currently enforce Appendix B type pairs. Automatic type-pair checks are under development, and their release depends on permission from The Open Group to distribute the relationship lookup. Structural validation does not establish full specification conformance. Track these checks separately from the repository integrity gates.
 
 ## Deferred interfaces and enterprise capabilities
 
@@ -130,8 +133,8 @@ Keep three concerns distinct: repository integrity, organizational policy, and f
 
 ### 00 — Durable design documentation
 
-- [x] Save the recovered ideas, ownership clarification, module responsibilities, release scope and deferred work.
-- [x] Distinguish proposals from implemented behavior and record provenance limitations.
+- [x] Document the vision, module responsibilities, release scope and deferred work.
+- [x] Distinguish implemented behavior from future proposals and link to reproducible validation evidence.
 
 ### 01 — Shared model foundation — REQUIRED FOR 1.0
 
@@ -151,7 +154,7 @@ Acceptance criteria:
 - [x] New APIs retain original source spans, including BOM, frontmatter, CRLF and host line offsets, for diagnostics and future editing.
 - [x] Unit, CLI, package build/type/lint and appropriate browser integration checks pass; examples document repository authoring and validation.
 
-Phase 02 must not begin until every phase 01 acceptance criterion is checked with evidence. A passing first increment is not completion of phase 01.
+Phase 01 is the prerequisite for phase 02. Its complete acceptance gate covers model assembly, views, file loading, CLI workflows and compatibility.
 
 ### 02 — Repository intelligence — REQUIRED FOR 1.0
 
@@ -172,7 +175,21 @@ Acceptance criteria:
 
 An architecture team can create a GitHub architecture repository, define concepts once, organize them across domains/files, create curated and dynamic views, maintain typed metadata, search the model, analyze dependencies/impact, and validate changes in CI using stable documented APIs. Phase 01 plus phase 02 is the complete scope; phases 03–05 are not prerequisites.
 
-Before a release proposal: complete both gates, document supported syntax and stability guarantees, known limitations and installation/CI examples; verify distribution artifacts. **Tagging, publishing packages or announcing a release requires explicit user approval at that time.**
+The definition of done is that an architecture team can:
+
+- Create an enterprise architecture repository in GitHub.
+- Define ArchiMate elements and relationships once.
+- Organise models across multiple files and domains.
+- Create both curated and dynamic architecture views.
+- Maintain custom properties and architecture catalogues.
+- Search the model and analyse dependencies.
+- Validate changes automatically through CI.
+- Collaborate using standard Git workflows.
+- Continue using existing standalone Archimaid diagrams.
+
+Architecture catalogues are currently query results over typed model properties; a browsing portal is deferred. GitHub hosting and collaboration use normal Git workflows, with no Archimaid server requirement.
+
+Before release, confirm both acceptance gates, document the supported syntax and stability guarantees, select the version and update the changelog, and verify installation, CI examples and distribution artifacts. Completed implementation gates do not constitute a release. Release tags and package publication require explicit maintainer approval.
 
 ### Later phases — explicitly excluded from 1.0
 
@@ -182,85 +199,52 @@ Before a release proposal: complete both gates, document supported syntax and st
 | 04 — Portal and Designer | Stakeholder portal, repository browsing and graphical editing interfaces in Studio |
 | 05 — Enterprise capabilities | Federation, architecture states/scenarios, integrations/model exchange, AI/MCP tooling and optional persistent indexes |
 
-## Incremental implementation sequence
+## Implementation and validation evidence
 
-1. Establish the baseline and preserve unrelated local changes.
-2. Add model-source parsing and a pure shared-model assembly API with file-aware diagnostics. Reuse existing semantic validation; keep the single-diagram API closed-world. Validate forward references, duplicates, unknown targets, model-only restrictions and source spans.
-3. Add curated view parsing/projection and validate reusable selections against that shared graph.
-4. Add the manifest, deterministic local file adapter and CLI repository validation/compilation; retain independent legacy commands.
-5. Exercise a small multi-domain repository through CLI and renderer, finish documentation and check the full phase 01 gate.
-6. Only then implement phase 02 in similarly validated increments.
+Phase 01 provides the shared-model foundation; phase 02 adds repository intelligence on that foundation. The package version remains 0.2.2 while these repository features await release. All beta headers remain experimental until the release contract is agreed.
 
-Current implementation evidence and remaining work are tracked in the task's implementation notes. No acceptance criterion is satisfied merely because it appears in this roadmap.
+| Capability | Implementation | Validation |
+| --- | --- | --- |
+| Shared semantic model and source locations | [Document parsing](../src/archimate/document.ts), [semantic types](../src/archimate/model.ts), [model assembly](../src/repository/model.ts) | [Shared-model tests](../test/language.test.mjs) cover cross-file and forward references, duplicate origins, stable explicit IDs, invalid model statements and original source locations. |
+| Curated views | [View resolver](../src/views/resolve.ts) projects selected canonical entities into the existing diagram model without mutating them. | [View tests](../test/views.test.mjs) cover reuse, canonical renames/deletions, exclusions, nesting, notes, positions and source spans; [browser tests](../test/browser/views.test.mjs) render resolved views. |
+| Repository loading and compilation | [Node loader](../src/repository/load.ts), [serializer](../src/archimate/serialize.ts) and [CLI](../src/cli.ts) provide deterministic manifest loading, whole-repository validation and self-contained view output. | [Repository and CLI tests](../test/repository.test.mjs) cover configuration, output formats, deterministic serialization and input protection; [browser tests](../test/browser/repository.test.mjs) compile and render the example repository. |
+| Typed properties and schemas | Model assembly preserves string, finite-number and boolean properties; [schema validation](../src/archimate/propertySchema.ts) checks optional manifest rules. | [Property tests](../test/properties.test.mjs) and [schema tests](../test/property-schema.test.mjs) cover types, required values, typed enums, scopes, duplicate keys and source-aware diagnostics. |
+| Indexes, search, queries, dependencies and impact | [Repository intelligence](../src/repository/intelligence.ts) supplies browser-safe derived indexes, bounded queries and deterministic breadth-first traversal. | [Intelligence tests](../test/intelligence.test.mjs) cover safe query parsing, ordering, cycles, self-loops, parallel edges, depth/direction/type controls and representative workloads. |
+| Dynamic views and CLI integration | Query includes share the index/query engine with repository search, query, dependencies and impact commands. | [Integration tests](../test/repository-intelligence.test.mjs) cover rebuilt membership after model changes, typed CLI results and invalid queries; [browser tests](../test/browser/repository.test.mjs) compile and render a query view. |
+| Standalone compatibility and distribution | Existing parsing, Mermaid registration, validation and rendering remain supported alongside the new entry points. | [Language tests](../test/language.test.mjs), [documentation examples](../test/docs.test.mjs), [bundle tests](../test/bundle.test.mjs) and [browser tests](../test/browser/) cover the existing authoring and rendering paths. |
 
-## Implementation status — 2026-12-05
+The [multi-domain example](../examples/shared-model/) contains canonical business, application and technology sources, explicit relationships, typed properties, a schema, three curated views and one dynamic view. The [workflow reference](repository-workflow.md) documents manifest version 1, query syntax, Node/browser boundaries, failure behavior and a GitHub Actions validation example.
 
-The first phase 01 increment is implemented and validated. It is not completion of phase 01.
+Run the checks from the software checkout:
 
-| Responsibility | Current code |
-| --- | --- |
-| Language | Existing lexer/grammar plus `src/archimate/document.ts` parse diagram and model sources while retaining original locations |
-| Model | `ArchiMateSemanticModel` in `src/archimate/model.ts` contains canonical elements and relationships without presentation |
-| Repository | `src/repository/model.ts` provides pure model assembly; `src/repository/load.ts` and the Node-only `archimaid/repository` entry provide manifest loading and whole-repository validation |
-| Views | `src/views/resolve.ts` provides pure `resolveArchiMateView(model, input)` projection of beta view sources into the existing diagram model |
-| Renderer and CLI | Existing diagram commands/rendering remain compatible; explicit repository validate/compile commands produce self-contained diagrams through the pure serializer |
-| Designer and Portal | Deferred Studio interfaces using the same engine APIs |
-
-Implemented: `archimate-model-beta` sources, cross-file elements/relationships/descriptions/links, duplicate-ID related locations, file-aware diagnostics, original whole-declaration spans, explicit-ID stability across renames/moves and rejection of presentation statements in model sources. Shorthand is accepted with its existing generated-ID limitations. The API takes source text and does not discover or read files.
-
-Validation evidence: baseline 68 tests; after this increment 77 tests and 36 browser tests pass with no skips or failures. Lint, typecheck, package build, browser bundling of the language API, package-content dry run and the three-file example pass. The example contains two elements and one cross-file relationship. The foundation was committed locally as `6557e73` at the user's request. No version bump, push, tag or publication was performed.
-
-### Curated-view increment — 2026-12-05
-
-Implemented `archimate-view-beta` with comma-separated include lists, include-block nesting, automatic visible relationships, explicit exclusions and existing presentation declarations. `resolveArchiMateView` accepts a validated semantic model plus one source, returns the existing renderable model with source maps and file-aware diagnostics, and does not mutate canonical definitions. View notes cannot shadow any canonical identity, even when that entity is omitted or excluded. Include/exclude reference spans retain original offsets; notes, positions and anchors retain their detailed source-map shapes.
-
-Sixteen focused view tests cover shared reuse and renames, deleted references, exclusions, nesting ambiguity/cycles, note identity and anchor rules, positions, diagnostics, source ranges, frozen inputs, browser bundling and the two reusable examples. A Chromium integration test resolves two views and feeds them to the unchanged renderer. Cyclic nesting is rejected before position traversal, including under custom layout.
-
-Validation evidence after the view increment: all 93 unit/language/CLI/layout tests and all 37 browser tests pass with no skips or failures. Lint and typecheck pass. The browser test proves the resolver works in a browser and its returned models render correctly without modifying shared data. Package dry-run verification includes the view module and declarations. The view increment was committed locally as `66c8bf4` at the user's request.
-
-### Repository workflow increment — 2026-12-05
-
-Implemented manifest version 1 in `archimaid.json`, deterministic relative file/directory loading, root-aware source diagnostics, cross-role conflict checks and deduplication through the Node-only `archimaid/repository` API. Models resolve before views; every view must validate before a repository is returned as valid. Browser consumers continue to use `archimaid/language` without filesystem dependencies.
-
-Added explicit commands:
-
-```text
-archimaid repository validate [--format text|json|github] <directory|manifest>
-archimaid repository compile [--format text|json|github] <directory|manifest> <view-relative-path> <output.mmd|->
+```sh
+npm ci
+npm run lint
+npm run typecheck
+npm test
+npx playwright install chromium
+npm run test:browser
+npm pack --dry-run
 ```
 
-Compilation serializes a validated resolved view to deterministic self-contained `archimate-beta` text. It preserves all existing semantic/presentation fields and stable explicit relationship IDs. It protects authoritative inputs, checks the entire repository before writing, and uses temporary-sibling replacement for generated output. Source-to-stdout sends all diagnostic reports to stderr. Existing diagram validation/rendering remain unchanged.
+Validate and compile an example view after building:
 
-The included example now spans business, application and technology sources, has three curated views, and carries its own manifest. [The workflow guide](repository-workflow.md) documents schema/path rules, Node/browser boundaries, CI commands, error behavior, artifact generation and the absence of a published release containing this work.
+```sh
+node dist/cli.js repository validate examples/shared-model --format github
+node dist/cli.js repository compile examples/shared-model views/sales-landscape.mmd /tmp/sales.mmd
+node dist/cli.js validate /tmp/sales.mmd
+node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
+```
 
-Validation evidence: all 107 unit/language/CLI/layout tests and all 38 browser tests pass with no skips or failures. Lint, typecheck, package build and package dry-run verification pass. New tests cover invalid/missing manifests and sources, file-role conflicts, path overlap and symlink handling, original diagnostics in all output formats, complete serializer round trips, stdout purity, output/source preservation and deterministic compilation. A browser test compiles a technology view from the actual multi-domain repository example, validates the compiled source through the legacy command and renders its SVG through the unchanged CLI renderer. The package dry run includes the Node entry point, serializer, workflow guide and complete example.
+## Supported limits and release preparation
 
-## Phase 01 acceptance gate
+- Explicit IDs are stable across renames and file moves; shorthand collision suffixes may change when declarations are reordered.
+- Manifest version 1 uses local relative files/directories, with deterministic loading and no glob patterns, cross-repository imports or Markdown model/view extraction.
+- Indexes are derived data. Rebuild after model or view changes to refresh query membership and affected-view results.
+- Queries do not execute code. Limits are 16,384 characters, 256 comparisons and 64 nested parentheses.
+- Dependency and impact analysis follows declared relationships and current view membership. It returns one shortest path per reached element and does not infer causal business effects or undisclosed architecture.
+- The representative regression workload indexes 5,000 elements and 4,999 relationships, filters a typed domain query and traverses a branching graph within a five-second smoke threshold. This is a regression check, not a guarantee for every topology; complete path output grows with path lengths.
+- Mermaid renders resolved diagrams. Compile repository views to self-contained `archimate-beta` sources or supply resolved models through a host integration.
+- Full Appendix B type-pair conformance, junctions, relationship-to-relationship endpoints, alternative figures and model exchange remain outside the implemented repository scope.
 
-**Phase 01 is complete and validated as of 2026-12-05.** Every phase 01 acceptance criterion above has corresponding implementation and test/documentation evidence. This is completion of the shared-model foundation, not a 1.0 release. Version 0.2.2 remains unchanged and this implementation has not been published.
-
-Phase 01 was committed, pushed and merged through [PR #30](https://github.com/Archimaid/archimaid/pull/30) after all GitHub checks passed on Node 22 and 26. The merge commit is `b0eea8b96e773afe7c733ca410d0f7ad8262e765`. Migration guidance was removed at the user's request; repository authoring/API/CI reference material remains.
-
-The foundation, curated views and repository workflow are included in the phase 01 merge. No release tag or package publication occurred. A release still requires explicit approval.
-
-
-## Phase 02 implementation and acceptance gate — 2026-12-05
-
-**Phase 02 is implemented and validated.** All phase 02 acceptance criteria above are satisfied by the following code, tests and reference documentation. Phase 02 is tracked on `repository-intelligence` for pull-request review, separately from the merged phase 01 PR.
-
-| Capability | Implementation and evidence |
-| --- | --- |
-| Typed properties | `property` statements preserve string/finite-number/boolean values on elements and relationships. Cross-file/generated relationship targets, duplicate keys, unknown targets, prototype-named keys, false/zero/empty values and exact numeric round trips are tested. Renderer behavior is unchanged. |
-| Schemas | `propertySchema.ts` validates optional manifest rules and checks required keys, type, typed enum and appliesTo scopes. Missing values point to canonical declarations; invalid values and duplicates point to their original source tokens, with related origins where applicable. |
-| Index and search | `intelligence.ts` builds derived identity/type/layer/typed-property/endpoint/view-membership maps. Search covers names/descriptions, labels and metadata with deterministic results. Browser consumers share these APIs through `archimaid/language`; Node repositories expose the rebuilt `index`. |
-| Safe queries and dynamic views | The bounded comparison grammar supports typed fields/operators and and/or/parentheses without evaluating code. `include query "<expression>"` selects canonical elements alongside curated includes. Membership and affected-view indexes rebuild after canonical updates. |
-| Dependencies and impact | Deterministic breadth-first traversal supports incoming/outgoing/both direction, depth and relationship-type filters. Results include one shortest declared path per reached element and affected curated/dynamic view IDs. Cycles, self-loops, parallel edges, disconnected graphs and invalid controls are tested. |
-| CLI | Explicit repository search/query/dependencies/impact commands share the same engine and return typed deterministic results and clear diagnostics. Existing validate/compile/render commands and single-diagram APIs remain compatible. |
-
-Validation evidence: **144 unit/language/CLI/layout tests and 39 browser tests pass**, with no failures or skips. Lint, compiler typecheck, package build and package dry run pass. Browser coverage includes compiling and rendering a typed-property query view through the existing renderer. The complete examples, property schema and dynamic view ship in the package dry run. The two delegated components and property-pipeline tests were reviewed against their contracts and verified in the integrated suite.
-
-The representative regression workload builds an index for 5,000 elements and 4,999 serving relationships in a branching graph, filters a typed domain query and traverses the full graph within a five-second smoke threshold. The integrated run completed that test in approximately 70 ms. This is a representative regression check, not a guarantee for every topology; complete path output grows with path lengths. Query limits are 16,384 characters, 256 comparisons and 64 nested parentheses. See [the reference](repository-workflow.md) for all syntax, controls and documented limitations.
-
-Impact analysis reports reachability through declared relationships and membership in the current indexed views. It does not infer causal business effects or undisclosed architecture. Rebuild after model/view changes to refresh dynamic membership. Full ArchiMate Appendix B type-pair conformance remains a separate concern.
-
-Phases 01 and 02 now meet the implementation scope proposed for the first major release. Release preparation/version selection and explicit approval are still required before tagging or publishing. Version 0.2.2 remains unchanged; no release was tagged or published. Phases 03–05 remain deferred.
+Phases 01 and 02 satisfy the implementation scope proposed for 1.0. Syntax/stability decisions, release documentation and artifact verification remain release preparation work. Phases 03–05 remain deferred.
