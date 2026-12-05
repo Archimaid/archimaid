@@ -7,7 +7,7 @@ description: Maintain an Archimaid architecture repository with archimaid.json, 
 
 Manage the canonical architecture across files and views. Before creating or changing model or view content, explicitly read the sibling [archimaid-syntax skill](../archimaid-syntax/SKILL.md) and follow its language, modelling and validation rules. Skill dependencies are not loaded automatically. For a standalone diagram or a syntax explanation, use that skill directly.
 
-Repository features require Archimaid 0.3.0 or later. Model and view headers remain experimental during 0.x releases. Read the [repository workflow](../../docs/repository-workflow.md) for the full manifest, API, query and CI reference; the [shared-model example](../../examples/shared-model/archimaid.json) is executable sample input.
+This guidance targets Archimaid 0.3.1. Repository features were introduced in 0.3.0. Model and view headers remain experimental during 0.x releases. Read the [repository workflow](../../docs/repository-workflow.md) for the full manifest, API, query and CI reference; the [shared-model example](../../examples/shared-model/archimaid.json) is executable sample input.
 
 ## Discover the existing structure
 

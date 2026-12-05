@@ -2,7 +2,7 @@
 
 Archimaid provides a plain-text ArchiMate 3.2 language, semantic model, repository engine, view resolver and Mermaid renderer in one TypeScript package. Architects can author standalone diagrams or define shared elements and relationships once and reuse them across views. Models, views and configuration remain ordinary files that teams review in Git and validate in CI.
 
-The [README](README.md) describes the current APIs and commands. Version 0.3.0 includes shared repository and intelligence capabilities. The [enterprise repository roadmap](https://github.com/Archimaid/archimaid/blob/main/docs/enterprise-repository-roadmap.md) defines phases 01 and 02 as the proposed scope of 1.0 and identifies later work. Beta source headers remain experimental.
+The [README](README.md) describes the current APIs and commands. Version 0.3.1 includes shared repository and intelligence capabilities. The [enterprise repository roadmap](https://github.com/Archimaid/archimaid/blob/main/docs/enterprise-repository-roadmap.md) defines phases 01 and 02 as the proposed scope of 1.0 and identifies later work. Beta source headers remain experimental.
 
 ## Sources
 

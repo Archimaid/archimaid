@@ -46,7 +46,7 @@ Releases are published by `.github/workflows/release.yml` when a `vX.Y.Z` tag is
 ### 1. Scope and version
 
 - [ ] List what the release contains: `git log --oneline $(git describe --tags --abbrev=0)..origin/main`, plus the release branch.
-- [ ] Choose the version with the maintainer. While the version is 0.x, syntax changes take a minor bump; fixes and backwards-compatible additions to the API can take a patch.
+- [ ] Choose the release version with the maintainer. During 0.x releases, source syntax remains experimental; stable compatibility guarantees begin at 1.0.
 - [ ] Bump with `npm version X.Y.Z --no-git-tag-version`, so `package.json` and `package-lock.json` change together.
 
 ### 2. Documentation

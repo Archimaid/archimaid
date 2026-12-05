@@ -8,7 +8,7 @@
 [![Mermaid 12.3+ within 12.x](https://img.shields.io/badge/Mermaid-12.3%2B%20within%2012.x-ff3670)](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.3.0)
 [![ArchiMate 3.2](https://img.shields.io/badge/ArchiMate-3.2-6d44ae)](https://publications.opengroup.org/standards/archimate/c226)
 
-Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their structure in CI, and render them as SVG. This independent Mermaid plugin includes 60 element types, 11 relationship types, nesting, notes, and element links. The `archimate-beta` syntax is experimental. Version 0.3.0 adds shared enterprise models, curated and dynamic views, typed properties, and repository queries. All three source headers remain experimental during the 0.x releases.
+Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their structure in CI, and render them as SVG. This independent Mermaid plugin includes 60 element types, 11 relationship types, nesting, notes, and element links. The `archimate-beta` syntax is experimental. Version 0.3.1 includes shared enterprise models, curated and dynamic views, typed properties, and repository queries. All three source headers remain experimental during the 0.x releases.
 
 **Try it without installing anything in [Archimaid Designer](https://try.archimaid.org)**, a drag-and-drop editor in the browser that writes the text for you.
 
@@ -284,7 +284,7 @@ The same entry point exports `elementTypes`, `relationshipTypes` and `relationsh
 
 ### Shared models (experimental)
 
-`validateArchiMateModel(inputs)` from `archimaid/language` assembles canonical model sources without loading files. These repository APIs are included in version 0.3.0. Each input supplies `{ file, source, lineOffset? }`. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links, typed properties and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
+`validateArchiMateModel(inputs)` from `archimaid/language` assembles canonical model sources without loading files. These repository APIs are included in version 0.3.1. Each input supplies `{ file, source, lineOffset? }`. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links, typed properties and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
 
 ```js
 import { validateArchiMateModel } from 'archimaid/language';
@@ -367,7 +367,7 @@ node dist/cli.js repository compile examples/shared-model views/sales-landscape.
 node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
 ```
 
-The examples above run from a built source checkout. With Archimaid 0.3.0 installed, use `npx archimaid repository ...` against your architecture repository. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior and CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
+The examples above run from a built source checkout. With Archimaid 0.3.1 installed, use `npx archimaid repository ...` against your architecture repository. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior and CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
 
 ### Repository intelligence
 
@@ -392,7 +392,7 @@ node dist/cli.js repository dependencies examples/shared-model hosting --directi
 node dist/cli.js repository impact examples/shared-model crm --depth 2 --format json
 ```
 
-Dynamic views combine `include query "type = applicationComponent and property.critical = true"` with curated includes and the existing relationship selection rules. The same browser-safe index/query/traversal APIs serve CLI and Studio hosts. Dependency and impact results report declared paths with explicit direction/depth/type controls; impact results also identify affected views. See the [repository reference](docs/repository-workflow.md) for schema rules, the safe query grammar, API details, limitations and the representative 5,000-element test workload. These capabilities are included in version 0.3.0.
+Dynamic views combine `include query "type = applicationComponent and property.critical = true"` with curated includes and the existing relationship selection rules. The same browser-safe index/query/traversal APIs serve CLI and Studio hosts. Dependency and impact results report declared paths with explicit direction/depth/type controls; impact results also identify affected views. See the [repository reference](docs/repository-workflow.md) for schema rules, the safe query grammar, API details, limitations and the representative 5,000-element test workload. These capabilities are included in version 0.3.1.
 
 ## Coverage
 
@@ -432,7 +432,7 @@ Two complementary skills are included in the repository and npm package. The for
 | [archimaid-syntax](skills/archimaid-syntax/SKILL.md) | Language, ArchiMate modelling, validation, layout and standalone diagrams; shared model and view syntax |
 | [archimaid-repository](skills/archimaid-repository/SKILL.md) | Repository structure, canonical reuse, lifecycle metadata, integrity, impact analysis and Git workflows |
 
-The syntax skill works independently of repository structure and Git. The repository skill explicitly instructs agents to read the syntax skill before model or view changes; dependencies are not loaded automatically. Both skills support the implemented 0.3.0 features and belong to the planned 1.0 scope. Lifecycle conventions use typed properties; governance automation remains deferred.
+The syntax skill works independently of repository structure and Git. The repository skill explicitly instructs agents to read the syntax skill before model or view changes; dependencies are not loaded automatically. Both skills support the implemented 0.3.1 features and belong to the planned 1.0 scope. Lifecycle conventions use typed properties; governance automation remains deferred.
 
 ## Support
 

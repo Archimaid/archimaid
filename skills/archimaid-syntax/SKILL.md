@@ -25,7 +25,7 @@ archimate-beta
   note review "Confirm retry behaviour" on suite
 ```
 
-Shared model and view APIs below require Archimaid 0.3.0 or later. All three source headers remain experimental during 0.x releases.
+This guidance targets Archimaid 0.3.1. Shared model and view APIs were introduced in 0.3.0. All three source headers remain experimental during 0.x releases.
 
 ## Shared model sources (experimental)
 
