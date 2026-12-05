@@ -1,6 +1,6 @@
 import type { IToken } from 'chevrotain';
 import type { DeclarationDiagnostics, Report } from './diagnostics.js';
-import type { AnchorEntry, Declaration, ElementPositionEntry, PositionsDeclaration } from './grammar.js';
+import type { AnchorEntry, ElementPositionEntry, PositionsDeclaration } from './grammar.js';
 import { connectorNotations } from './lexer.js';
 import type {
   ArchiMateAnchor,
@@ -12,7 +12,10 @@ import type {
 } from './model.js';
 import { withSuggestion } from './suggestions.js';
 
-type PositionedEntity = Extract<Declaration, { kind: 'element' | 'relationship' | 'note' }>;
+export type PositionedEntity =
+  | { readonly kind: 'element'; readonly id: IToken }
+  | { readonly kind: 'relationship' }
+  | { readonly kind: 'note'; readonly id: IToken; readonly anchor?: IToken };
 
 const sides: readonly ArchiMateSide[] = ['T', 'R', 'B', 'L'];
 // The smallest element or note, 124 by 54 pixels, rounded up to 20-pixel grid units.

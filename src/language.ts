@@ -52,3 +52,5 @@ export type {
   ArchiMateModelValidationResult,
   ArchiMateSharedModelSources,
 } from './repository/model.js';
+export { resolveArchiMateView } from './views/resolve.js';
+export type { ArchiMateViewSources, ArchiMateViewValidationResult } from './views/resolve.js';

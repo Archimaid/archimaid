@@ -93,10 +93,16 @@ export const quoted = createToken({
   label: 'quoted text',
 });
 export const arrow = createToken({ name: 'Arrow', pattern: /->/, label: '"->"' });
+export const comma = createToken({ name: 'Comma', pattern: /,/, label: '","' });
 export const colon = createToken({ name: 'Colon', pattern: /:/, label: '":"' });
 export const sizeValue = createToken({ name: 'SizeValue', pattern: /\d+x\d+/, label: 'size such as 9x3' });
 export const integer = createToken({ name: 'Integer', pattern: /\d+/, label: 'whole number' });
 export const identifier = createToken({ name: 'Identifier', pattern: /[a-zA-Z_]\w*(?:-\w+)*/, label: 'identifier' });
+export const viewHeader = createToken({
+  name: 'ViewHeader',
+  pattern: /archimate-view-beta(?![\w-])/,
+  categories: identifier,
+});
 export const modelHeader = createToken({
   name: 'ModelHeader',
   pattern: /archimate-model-beta(?![\w-])/,
@@ -108,6 +114,8 @@ function keyword(name: string, text: string): TokenType {
   return createToken({ name, pattern: new RegExp(text), longer_alt: identifier, categories: identifier });
 }
 
+export const include = keyword('Include', 'include');
+export const exclude = keyword('Exclude', 'exclude');
 export const direction = keyword('Direction', 'direction');
 export const layout = keyword('Layout', 'layout');
 export const element = keyword('Element', 'element');
@@ -184,6 +192,7 @@ export const tokens = [
   space,
   comment,
   newline,
+  viewHeader,
   modelHeader,
   header,
   accDescrBlock,
@@ -192,11 +201,14 @@ export const tokens = [
   connector,
   ...connectorTokens,
   arrow,
+  comma,
   colon,
   sizeValue,
   integer,
   openBrace,
   closeBrace,
+  include,
+  exclude,
   direction,
   layout,
   element,

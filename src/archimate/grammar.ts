@@ -7,16 +7,19 @@ import {
   at,
   click,
   closeBrace,
+  comma,
   colon,
   connector,
   description,
   directed,
   direction,
   element,
+  exclude,
   from,
   header,
   href,
   identifier,
+  include,
   inside,
   integer,
   label,
@@ -36,6 +39,7 @@ import {
   to,
   tokens,
   via,
+  viewHeader,
 } from './lexer.js';
 
 // A rule's own description replaces Chevrotain's "Expecting: … but found: …" wording.
@@ -67,6 +71,64 @@ class ArchiMateParser extends CstParser {
       this.OPTION(() => this.SUBRULE(this.statement));
     });
     this.CONSUME(EOF, { ERR_MSG: 'Expected a new line or an ArchiMate model declaration.' });
+  });
+
+  readonly viewDocument = this.RULE('viewDocument', () => {
+    this.MANY(() => this.CONSUME(newline));
+    this.CONSUME(viewHeader, { ERR_MSG: 'Expected the "archimate-view-beta" view header.' });
+    this.MANY2(() => {
+      this.CONSUME2(newline);
+      this.OPTION(() => this.SUBRULE(this.viewStatement));
+    });
+    this.CONSUME(EOF, { ERR_MSG: 'Expected a new line or an ArchiMate view declaration.' });
+  });
+
+  private readonly viewStatement = this.RULE('viewStatement', () => {
+    this.OR([
+      { ALT: () => this.SUBRULE(this.includeStatement) },
+      { ALT: () => this.SUBRULE(this.excludeStatement) },
+      { ALT: () => this.SUBRULE(this.statement) },
+    ]);
+  });
+
+  private readonly includeStatement = this.RULE('includeStatement', () => {
+    this.CONSUME(include);
+    this.CONSUME(identifier, { LABEL: 'id' });
+    this.OPTION(() => {
+      this.OR([
+        {
+          ALT: () => {
+            this.AT_LEAST_ONE(() => {
+              this.CONSUME(comma);
+              this.CONSUME2(identifier, { LABEL: 'id' });
+            });
+          },
+        },
+        {
+          ALT: () => {
+            this.CONSUME(openBrace);
+            this.MANY(() => {
+              this.CONSUME(newline);
+              this.OPTION2(() => this.SUBRULE(this.viewBlockStatement));
+            });
+            this.CONSUME(closeBrace, { ERR_MSG: 'Expected "}" on its own line to close the include block.' });
+          },
+        },
+      ]);
+    });
+  });
+
+  private readonly excludeStatement = this.RULE('excludeStatement', () => {
+    this.CONSUME(exclude);
+    this.CONSUME(identifier, { LABEL: 'id' });
+  });
+
+  private readonly viewBlockStatement = this.RULE('viewBlockStatement', () => {
+    this.OR([
+      { ALT: () => this.SUBRULE(this.includeStatement) },
+      { ALT: () => this.SUBRULE(this.noteStatement) },
+      { ALT: () => this.SUBRULE(this.nestingStatement) },
+    ]);
   });
 
   private readonly statement = this.RULE('statement', () => {
@@ -267,6 +329,8 @@ class ArchiMateParser extends CstParser {
 
 type Context = CstNode['children'];
 export type Declaration =
+  | { kind: 'include'; bounds: TokenBounds; ids: readonly IToken[] }
+  | { kind: 'exclude'; bounds: TokenBounds; id: IToken }
   | { kind: 'direction'; value: IToken }
   | { kind: 'layout'; value: IToken }
   | { kind: 'metadata'; value: IToken }
@@ -385,6 +449,42 @@ class DeclarationVisitor extends BaseVisitor {
 
   modelDocument(ctx: Context): Declaration[] {
     return this.document(ctx);
+  }
+
+  viewDocument(ctx: Context): Declaration[] {
+    return (ctx.viewStatement ?? []).flatMap((node) => {
+      if (!('children' in node)) throw new Error('Invalid ArchiMate view parse tree.');
+      return this.visit(node);
+    });
+  }
+
+  viewStatement(ctx: Context): Declaration | Declaration[] {
+    return this.statement(ctx);
+  }
+
+  viewBlockStatement(ctx: Context): Declaration | Declaration[] {
+    return this.statement(ctx);
+  }
+
+  includeStatement(ctx: Context): Declaration[] {
+    const ids = (ctx.id ?? []).map((item) => {
+      if (!('tokenType' in item)) throw new Error('Invalid ArchiMate include ID.');
+      return item;
+    });
+    const parent = ids[0];
+    if (!parent) throw new Error('An include statement has no ID.');
+    const body = (ctx.viewBlockStatement ?? []).map((node) => {
+      if (!('children' in node)) throw new Error('Invalid ArchiMate include block.');
+      return [this.visit(node)].flat();
+    });
+    const nesting = body.flatMap(([first]): Declaration[] =>
+      first?.kind === 'include' ? first.ids.map((child) => ({ kind: 'nesting', child, parent })) : [],
+    );
+    return [{ kind: 'include', bounds: boundsOf(ctx), ids }, ...nesting, ...body.flat()];
+  }
+
+  excludeStatement(ctx: Context): Declaration {
+    return { kind: 'exclude', bounds: boundsOf(ctx), id: requiredToken(ctx, 'id') };
   }
 
   statement(ctx: Context): Declaration | Declaration[] {
@@ -536,9 +636,9 @@ const visitor = new DeclarationVisitor();
 
 export type GrammarResult = { readonly declarations: Declaration[] } | { readonly syntaxError: IRecognitionException };
 
-export function parseDeclarations(input: IToken[], kind: 'diagram' | 'model' = 'diagram'): GrammarResult {
+export function parseDeclarations(input: IToken[], kind: 'diagram' | 'model' | 'view' = 'diagram'): GrammarResult {
   parser.input = input;
-  const tree = kind === 'model' ? parser.modelDocument() : parser.document();
+  const tree = kind === 'view' ? parser.viewDocument() : kind === 'model' ? parser.modelDocument() : parser.document();
   const syntaxError = parser.errors[0];
   if (syntaxError) return { syntaxError };
   const declarations = visitor.visit(tree);

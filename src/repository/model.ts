@@ -48,6 +48,12 @@ function checkModelStatements(input: ModelInput): void {
         if (statement.bounds.last.tokenType !== closeBrace) continue;
         token = statement.bounds.last;
         break;
+      case 'include':
+        token = statement.bounds.first;
+        break;
+      case 'exclude':
+        token = statement.id;
+        break;
       case 'description':
       case 'click':
       case 'relationship':

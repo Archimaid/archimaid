@@ -7,7 +7,7 @@ import { describeLexicalError, lexer } from './lexer.js';
 export function readArchiMateDeclarations(
   source: string,
   options: { readonly lineOffset?: number },
-  kind: 'diagram' | 'model',
+  kind: 'diagram' | 'model' | 'view',
 ) {
   const withoutByteOrderMark = source.startsWith('\uFEFF') ? source.slice(1) : source;
   const frontmatter = blankFrontmatter(withoutByteOrderMark);

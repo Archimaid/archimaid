@@ -96,7 +96,7 @@ Model documents exclude direction, layout, nesting, positions, notes and diagram
 
 Curated views explicitly select shared IDs and hold titles, accessibility metadata, notes, nesting and layout. Resolving a view yields the current renderer's model shape. Model changes appear consistently in every referencing view; presentation changes do not mutate semantic definitions.
 
-The original ideation explicitly selected relationships. The existing proposal instead includes relationships whose endpoints are selected and offers `exclude relationshipId`. Resolve this choice before freezing view syntax. Validate missing IDs, excluded relationships, endpoint visibility and nesting with source-aware diagnostics.
+The original ideation explicitly selected relationships. The existing proposal instead includes relationships whose endpoints are selected and offers `exclude relationshipId`. The curated-view increment implements the latter as experimental beta syntax: include elements explicitly, show canonical relationships between selected endpoints automatically, and allow explicit exclusions. Repeated includes are idempotent; repeated or non-visible exclusions are errors. These rules are documented and tested before any syntax freeze. Missing IDs, excluded relationships, endpoint visibility and nesting have source-aware diagnostics.
 
 Dynamic views arrive in phase 02. Examples include all application components in the Customer Management domain, relationships between selected elements, and ERP neighbours to depth two. Curated views preserve an architect's narrative and predictable membership; dynamic views keep landscapes and inventories current. Both coexist. Define traversal direction, depth, relationship filters and deterministic ordering; do not imply that every traversed relationship proves a business impact.
 
@@ -144,8 +144,8 @@ Acceptance criteria:
 - [x] Duplicate element/relationship IDs and unresolved references fail validation with original file, line and column; duplicate origins are both available.
 - [x] Explicit IDs survive label changes and moves between files. Generated identity limitations are documented and tested.
 - [x] Model semantics are separated from presentation; model documents reject view-only statements.
-- [ ] At least two curated views reuse a canonical element and relationship. Renaming the canonical element updates both; deleting a referenced concept produces actionable diagnostics.
-- [ ] View selection, relationship inclusion/exclusion, notes, nesting and layout have documented rules and resolve to the existing renderer model without mutating the shared graph.
+- [x] At least two curated views reuse a canonical element and relationship. Renaming the canonical element updates both; deleting a referenced concept produces actionable diagnostics.
+- [x] View selection, relationship inclusion/exclusion, notes, nesting and layout have documented rules and resolve to the existing renderer model without mutating the shared graph.
 - [ ] CLI repository validation and view compilation/build work in text, JSON and GitHub-friendly CI workflows with reliable exit codes.
 - [x] Existing single-file diagrams, public parsing/validation APIs, Mermaid registration and CLI behavior remain compatible.
 - [x] New APIs retain original source spans, including BOM, frontmatter, CRLF and host line offsets, for diagnostics and future editing.
@@ -202,19 +202,26 @@ The first phase 01 increment is implemented and validated. It is not completion 
 | Language | Existing lexer/grammar plus `src/archimate/document.ts` parse diagram and model sources while retaining original locations |
 | Model | `ArchiMateSemanticModel` in `src/archimate/model.ts` contains canonical elements and relationships without presentation |
 | Repository | `src/repository/model.ts` provides pure `validateArchiMateModel(inputs)` assembly and cross-source resolution; the public export is in `src/language.ts` |
-| Views | Curated view parsing and projection are the next phase 01 increment |
+| Views | `src/views/resolve.ts` provides pure `resolveArchiMateView(model, input)` projection of beta view sources into the existing diagram model |
 | Renderer and CLI | Existing implementations retain their current behavior; repository commands are not implemented yet |
 | Designer and Portal | Deferred Studio interfaces using the same engine APIs |
 
 Implemented: `archimate-model-beta` sources, cross-file elements/relationships/descriptions/links, duplicate-ID related locations, file-aware diagnostics, original whole-declaration spans, explicit-ID stability across renames/moves and rejection of presentation statements in model sources. Shorthand is accepted with its existing generated-ID limitations. The API takes source text and does not discover or read files.
 
-Validation evidence: baseline 68 tests; after this increment 77 tests and 36 browser tests pass with no skips or failures. Lint, typecheck, package build, browser bundling of the language API, package-content dry run and the three-file example pass. The example contains two elements and one cross-file relationship. No version bump, commit, tag or publication was performed.
+Validation evidence: baseline 68 tests; after this increment 77 tests and 36 browser tests pass with no skips or failures. Lint, typecheck, package build, browser bundling of the language API, package-content dry run and the three-file example pass. The example contains two elements and one cross-file relationship. The foundation was committed locally as `6557e73` at the user's request. No version bump, push, tag or publication was performed.
+
+### Curated-view increment — 2026-12-05
+
+Implemented `archimate-view-beta` with comma-separated include lists, include-block nesting, automatic visible relationships, explicit exclusions and existing presentation declarations. `resolveArchiMateView` accepts a validated semantic model plus one source, returns the existing renderable model with source maps and file-aware diagnostics, and does not mutate canonical definitions. View notes cannot shadow any canonical identity, even when that entity is omitted or excluded. Include/exclude reference spans retain original offsets; notes, positions and anchors retain their detailed source-map shapes.
+
+Sixteen focused view tests cover shared reuse and renames, deleted references, exclusions, nesting ambiguity/cycles, note identity and anchor rules, positions, diagnostics, source ranges, frozen inputs, browser bundling and the two reusable examples. A Chromium integration test resolves two views and feeds them to the unchanged renderer. Cyclic nesting is rejected before position traversal, including under custom layout.
+
+Validation evidence after the view increment: all 93 unit/language/CLI/layout tests and all 37 browser tests pass with no skips or failures. Lint and typecheck pass. The browser test proves the resolver works in a browser and its returned models render correctly without modifying shared data. Package dry-run verification includes the view module and declarations. The view increment remains uncommitted for review.
 
 Remaining phase 01 work, in order:
 
-1. Implement beta curated-view parsing and pure projection. Settle relationship-selection rules and test two views reusing the same canonical definitions, including rename/removal behavior and nesting.
-2. Define the manifest schema and deterministic local source adapter, including invalid configuration, missing files and diagnostics.
-3. Add repository CLI validation and view compilation/builds with documented text/JSON/GitHub output and exit behavior.
-4. Exercise a complete multi-domain repository through the CLI and renderer; finish migration guidance and all unchecked phase 01 acceptance criteria.
+1. Define the manifest schema and deterministic local source adapter, including invalid configuration, missing files and diagnostics.
+2. Add repository CLI validation and view compilation/builds with documented text/JSON/GitHub output and exit behavior. Unresolved model/view sources are not directly supported by the legacy diagram CLI or Mermaid detector yet.
+3. Exercise a complete multi-domain repository through the CLI and renderer; finish migration guidance and all unchecked phase 01 acceptance criteria.
 
 Phase 02 has not started. It remains blocked by the phase 01 acceptance gate as a sequencing rule, not by a failed validation of this increment.

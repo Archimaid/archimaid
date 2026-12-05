@@ -27,7 +27,15 @@ archimate-beta
 
 For shared semantic models, start each source with `archimate-model-beta` and use `validateArchiMateModel([{ file, source, lineOffset? }, ...])` from `archimaid/language`. Resolve all model sources together. Elements, descriptions, links and relationships may refer across files. The API returns elements and relationships without diagram presentation, and file-aware diagnostics with `related` locations for duplicate IDs. It retains original declaration spans for elements, relationships, descriptions and links. Use explicit relationship IDs for durable identity; generated shorthand collision suffixes may change with source order.
 
-Do not put layout, direction, metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Repository manifests, reusable views and repository commands are not implemented yet; properties and query views follow in phase 02. Existing self-contained diagrams still use `archimate-beta`.
+Do not put layout, direction, metadata, notes, nesting, positions or element blocks in model sources; they produce `INVALID_MODEL_STATEMENT`. Model headers are for the shared-model API, not Mermaid or the existing single-diagram CLI. Repository manifests and repository commands are not implemented yet; properties and query views follow in phase 02. Existing self-contained diagrams still use `archimate-beta`.
+
+## Curated views (experimental)
+
+Use `resolveArchiMateView(validatedSemanticModel, { file, source, lineOffset? })` from `archimaid/language` with an `archimate-view-beta` source. Get the semantic model from `validateArchiMateModel` first. `include crm, sales` selects canonical elements; repeated includes are idempotent. Relationships between included endpoints appear automatically; `exclude relationshipId` hides a visible one. Unknown/non-visible exclusions and repeated exclusions fail validation. Query selectors are phase 02.
+
+`include suite { … }` nests child includes, using the existing relationship inference and nesting rules; use `nest crm in suite via contains_crm` to choose an explicit meaning when necessary. Include blocks accept include, note and nest statements. Views own notes, layout, direction, accessibility metadata, nesting and positions. They cannot redefine elements, relationships, descriptions or links (`INVALID_VIEW_STATEMENT`). Missing selection references produce `INVALID_VIEW_REFERENCE`. Notes must not reuse any canonical ID and may anchor only on selected elements. The resolver returns the existing diagram model without changing shared definitions, plus file-aware diagnostics and include/exclude and presentation source maps.
+
+Model and view headers are not directly rendered by Mermaid or loaded by the current CLI. Repository loading and view compilation remain phase 01 work. Keep ordinary single-file diagrams on `archimate-beta`.
 
 ## Layout
 
