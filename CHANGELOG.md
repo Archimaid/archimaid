@@ -1,16 +1,22 @@
 # Changelog
 
-All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses [semantic versioning](https://semver.org/). While the version is 0.x and the header is `archimate-beta`, minor releases may change the syntax.
+All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses [semantic versioning](https://semver.org/). During 0.x releases, the beta source syntax remains experimental.
 
-## Unreleased
+## 0.3.1
 
-### Changed
+### Language
 
-- Rename the default layout to `auto`.
+- Name the default automatic layout `auto`; framework and custom layouts remain available.
+- Remove graph layout and diagram direction syntax, including the direction model property, `ArchiMateDirection` type and `INVALID_DIRECTION` error code.
 
-### Removed
+### Rendering
 
-- Remove graph layout and Archimaid's `elkjs` dependency, graph-layout bundle and bundled ELK licence notices.
+- Remove Archimaid's ELK renderer, direct `elkjs` dependency, graph-layout bundle and bundled ELK licence notices. Auto, framework and custom layouts use the existing placement and orthogonal routing engines.
+
+### Project
+
+- Clean generated output before builds so deleted modules cannot remain in the package.
+- Align examples, packaged skills, documentation and site copy with the supported layouts.
 
 ## 0.3.0
 
