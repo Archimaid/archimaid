@@ -6,7 +6,6 @@ export type ArchiMateErrorCode =
   | 'LEXICAL_ERROR'
   | 'SYNTAX_ERROR'
   | 'INVALID_TEXT'
-  | 'INVALID_DIRECTION'
   | 'INVALID_LAYOUT'
   | 'DUPLICATE_DECLARATION'
   | 'DUPLICATE_ID'

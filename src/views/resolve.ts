@@ -97,7 +97,6 @@ export function resolveArchiMateView(
           'Declare relationships in an archimate-model-beta document.',
         );
         break;
-      case 'direction':
       case 'layout':
       case 'metadata':
       case 'note':

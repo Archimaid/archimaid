@@ -86,7 +86,7 @@ A standalone source contains its own model and presentation:
 
 ```text
 archimate-beta
-  direction LR
+  layout auto
   accTitle: Order fulfilment responsibilities
 
   element businessRole clerk "Fulfilment clerk"
@@ -117,7 +117,7 @@ Automatic checks against ArchiMate 3.2 Appendix B type pairs are under developme
 
 The plugin registers through `mermaid.registerExternalDiagrams()` and supports Mermaid 12.3 or later within 12.x. The detector loads `archimate-beta` diagrams; the adapter owns the parser/database contract and SVG host integration. Database state resets between parses, including after failures.
 
-The renderer uses architecture, framework, graph and custom layout modes. Graph layout loads ELK; the browser bundle keeps it in a separate lazy-loaded file. Rendering tests exercise repeated diagrams, invalid-input recovery, accessible metadata, nesting, source positions and routing through real Mermaid hosts.
+The renderer uses auto, framework and custom layout modes, with placement and orthogonal routing implemented in the package. Rendering tests exercise repeated diagrams, invalid-input recovery, accessible metadata, nesting, source positions and routing through real Mermaid hosts.
 
 Mermaid does not load repository files or resolve `archimate-view-beta` sources directly. Compile a view to `archimate-beta`, or supply a resolved model through a host integration. For GitHub Markdown, commit source alongside exported SVG so reviewers can inspect both the model and the image.
 

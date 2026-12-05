@@ -66,7 +66,7 @@
     "archimaid": "dist/cli.js"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json && node scripts/build-bundle.mjs",
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json && node scripts/build-bundle.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write .",
@@ -87,8 +87,7 @@
     }
   },
   "dependencies": {
-    "chevrotain": "13.2.0",
-    "elkjs": "0.12.2"
+    "chevrotain": "13.2.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

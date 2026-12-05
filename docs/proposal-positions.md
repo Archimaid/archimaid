@@ -4,9 +4,9 @@ Status: **implemented** in Archimaid 0.2.0. The answers recorded under [Decision
 
 ## Goal
 
-Every `archimate-beta` diagram is placed by the engine today: architecture, framework or graph layout. Architects often follow their own modelling conventions, such as a fixed left-to-right value stream or a house style for application landscapes, and the automatic layouts cannot reproduce them.
+Auto and framework layouts place `archimate-beta` diagrams automatically. Architects often follow their own modelling conventions, such as a fixed left-to-right value stream or a house style for application landscapes, and the automatic layouts cannot reproduce them.
 
-This proposal adds a fourth layout, `custom`, in which the author pins elements to positions and may choose the side where a relationship leaves or enters an element. The engine still routes every line.
+The implemented `custom` layout lets the author pin elements to positions and choose the side where a relationship leaves or enters an element. The engine still routes every line. The current supported layouts are auto, framework and custom.
 
 Three readers must keep working:
 
@@ -20,7 +20,7 @@ Three readers must keep working:
 - Relative placement such as `fulfil right of clerk`. Positions are absolute only.
 - Fitting unpositioned elements into the gaps between pinned ones. See [Partial positions](#partial-positions).
 - Standard Mermaid syntax. Positions are an Archimaid extension of `archimate-beta`; Mermaid itself only offers side anchors in `architecture-beta`.
-- Layout for Archimaid Studio views. Views in [proposal-model-and-views.md](proposal-model-and-views.md) can adopt this block later without changes.
+- Canonical shared-model geometry. Presentation belongs to diagrams and views; `archimate-view-beta` sources support this block using the same syntax.
 
 ## Syntax
 
@@ -63,7 +63,7 @@ Everything above `positions` is the model. Everything inside it is geometry, so 
 - For a nested element, `x` and `y` are relative to the content area of its parent, so moving a parent moves its children without editing them.
 - `size` is optional. Without it an element gets the size the renderer measures today, rounded up to whole grid units; the smallest element, 124 by 54 pixels, becomes `7x3`. With it, the size is a minimum: the renderer never clips a name and makes the element taller if the name does not fit.
 - A parent always grows to enclose its children plus its padding, with or without `size`.
-- Elements that are not nested keep a **minimum gap of 2 grid units** (40 pixels) between them, close to the 46-pixel gap of architecture layout. It leaves the router room for a lead, a marker and its clearance on each side. The renderer honours a closer position as written and the validator warns; Designer snaps to the gap while dragging, so it never writes one.
+- Elements that are not nested keep a **minimum gap of 2 grid units** (40 pixels) between them, close to the 46-pixel gap of auto layout. It leaves the router room for a lead, a marker and its clearance on each side. The renderer honours a closer position as written and the validator warns; Designer snaps to the gap while dragging, so it never writes one.
 
 ### Relationship anchors
 
@@ -74,7 +74,7 @@ Everything above `positions` is the model. Everything inside it is geometry, so 
 - `<relationship>` is either the connector form, `orders --> fulfil`, or a relationship ID, such as a long-form ID or a generated `orders__serving__fulfil`.
 - `<side>` is `T`, `R`, `B` or `L`, the letters Mermaid uses in `architecture-beta`. `from` is the side of the source, `to` the side of the target. Either may be left out; the router then chooses that side.
 - Use the relationship ID when the connector form matches more than one relationship.
-- An anchored relationship is not bundled, because a shared trunk chooses its own side. Relationships without anchors bundle as they do in architecture layout.
+- An anchored relationship is not bundled, because a shared trunk chooses its own side. Relationships without anchors bundle as they do in auto layout.
 - If the router cannot offer the requested side, for example the top of an element seen from inside its container, it chooses a side itself.
 
 ### Layout switching
@@ -82,7 +82,7 @@ Everything above `positions` is the model. Everything inside it is geometry, so 
 | Diagram declares | Renderer |
 | --- | --- |
 | `layout custom` and a `positions` block | Uses the positions and anchors |
-| `layout custom` without a `positions` block | Places every element with architecture layout, with one warning for the missing block |
+| `layout custom` without a `positions` block | Places every element with auto layout, with one warning for the missing block |
 | Another layout, or none, and a `positions` block | Ignores the block; still validates it |
 
 Switching between automatic and custom layout is therefore a one-line change, and the positions survive it. Designer relies on this for its auto/custom toggle.
@@ -92,9 +92,9 @@ Switching between automatic and custom layout is therefore a one-line change, an
 The existing layout algorithm is the fallback for elements without a position. The renderer works in two passes:
 
 1. It places every positioned element exactly where the `positions` block says.
-2. It runs architecture layout (`placeArchitecture`) on the unpositioned elements and the relationships between them, and places the result below the positioned content, separated by the 72-pixel cell gap of architecture layout.
+2. It runs auto layout (`placeArchitecture`) on the unpositioned elements and the relationships between them, and places the result below the positioned content, separated by the 72-pixel cell gap of auto layout.
 
-The validator warns once per top-level element: `oms has no position; placed by architecture layout`. This lets an agent add an element without inventing coordinates, and Designer can show such elements as "unplaced" for the user to drag into position.
+The validator warns once per top-level element: `oms has no position; placed by auto layout`. This lets an agent add an element without inventing coordinates, and Designer can show such elements as "unplaced" for the user to drag into position.
 
 Nesting follows the same rule:
 
@@ -147,7 +147,7 @@ export interface ArchiMateAnchor {
 }
 
 // ArchiMateModel
-readonly layout?: 'architecture' | 'framework' | 'graph' | 'custom';
+readonly layout?: 'auto' | 'framework' | 'custom';
 readonly positions?: readonly ArchiMatePosition[];
 readonly anchors?: readonly ArchiMateAnchor[];
 ```
@@ -156,7 +156,7 @@ Relationship anchors are keyed by the resolved relationship ID, so the renderer 
 
 ## Renderer
 
-Custom layout replaces only placement. It converts positions to pixels, resolves nested coordinates against their parents, places unpositioned elements with the [fallback](#partial-positions), and hands the boxes to the existing orthogonal router (`src/mermaid/routing/`) with the requested sides as constraints. Labels, bundling, markers and styles stay unchanged. ELK is not loaded.
+Custom layout replaces only placement. It converts positions to pixels, resolves nested coordinates against their parents, places unpositioned elements with the [fallback](#partial-positions), and hands the boxes to the existing orthogonal router (`src/mermaid/routing/`) with the requested sides as constraints. Labels, bundling, markers and styles stay unchanged.
 
 ## Grammar notes
 
@@ -191,10 +191,10 @@ Custom layout replaces only placement. It converts positions to pixels, resolves
 1. The layout is called `custom`.
 2. Relative placement is not added. Positions are absolute only.
 3. A position or anchor for an unknown ID is a warning and is ignored, never an error.
-4. Elements without a position are placed by the existing architecture layout as a fallback, after the positioned elements, with a warning per element.
+4. Elements without a position are placed by the existing auto layout as a fallback, after the positioned elements, with a warning per element.
 
 5. Coordinates use a 20-pixel grid with a minimum gap of 2 units between elements that are not nested. The validator checks the gap against the smallest size each element can have, because element sizes depend on text measurement.
 
 ## Open questions
 
-1. **Spacing with labels.** Is 2 units enough when a relationship label sits between two elements, or should the gap grow with the label, as architecture layout does?
+1. **Spacing with labels.** Is 2 units enough when a relationship label sits between two elements, or should the gap grow with the label, as auto layout does?

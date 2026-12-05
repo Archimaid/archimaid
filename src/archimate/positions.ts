@@ -276,7 +276,7 @@ function warnOnCustomLayout(
         'MISSING_POSITION',
         entity.id,
         entity.id,
-        `"${id}" has no position, so architecture layout places it.`,
+        `"${id}" has no position, so auto layout places it.`,
       );
     }
   }
@@ -312,7 +312,7 @@ export function validatePositions(context: PositionContext): ValidatedPositions 
         'MISSING_POSITION',
         context.layoutToken,
         context.layoutToken,
-        'Custom layout has no positions block, so architecture layout places every element.',
+        'Custom layout has no positions block, so auto layout places every element.',
       );
     }
     return { positions: [], anchors: [], statements: { block, positions: new Map(), anchors: new Map() } };

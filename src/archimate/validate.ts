@@ -5,7 +5,6 @@ import type { DeclarationDiagnostics, Report } from './diagnostics.js';
 import type { ConnectorDeclaration, Declaration, PositionsDeclaration, RelationshipDeclaration } from './grammar.js';
 import { accDescrBlock, connectorNotations, metadata, quoted, quotedTextPattern } from './lexer.js';
 import type {
-  ArchiMateDirection,
   ArchiMateElement,
   ArchiMateLayout,
   ArchiMateLink,
@@ -31,30 +30,10 @@ type NoteDeclaration = Extract<Declaration, { kind: 'note' }>;
 type ClickDeclaration = Extract<Declaration, { kind: 'click' }>;
 type EntityDeclaration = ElementDeclaration | RelationshipDeclaration | NoteDeclaration;
 
-const directionKeys = ['TB', 'TD', 'BT', 'LR', 'RL'];
-const layoutKeys: readonly ArchiMateLayout[] = ['architecture', 'framework', 'graph', 'custom'];
+const layoutKeys: readonly ArchiMateLayout[] = ['auto', 'framework', 'custom'];
 const accessModes: readonly AccessMode[] = ['read', 'write', 'readWrite', 'unspecified'];
 const linkTargets: readonly ArchiMateLinkTarget[] = ['_blank', '_self', '_parent', '_top'];
 const linkSchemes = new Set(['http', 'https', 'mailto']);
-
-function readDirection(token: IToken, report: Report): ArchiMateDirection | undefined {
-  switch (token.image) {
-    case 'TD':
-    case 'TB':
-      return 'TB';
-    case 'BT':
-    case 'LR':
-    case 'RL':
-      return token.image;
-    default:
-      report(
-        'INVALID_DIRECTION',
-        token,
-        withSuggestion('Expected direction TB, TD, BT, LR, or RL.', token.image, directionKeys),
-      );
-      return undefined;
-  }
-}
 
 function readLayout(token: IToken, report: Report): ArchiMateLayout | undefined {
   const value = layoutKeys.find((key) => key === token.image);
@@ -62,7 +41,7 @@ function readLayout(token: IToken, report: Report): ArchiMateLayout | undefined 
     report(
       'INVALID_LAYOUT',
       token,
-      withSuggestion('Expected layout architecture, framework, graph, or custom.', token.image, layoutKeys),
+      withSuggestion('Expected layout auto, framework, or custom.', token.image, layoutKeys),
     );
   }
   return value;
@@ -126,9 +105,7 @@ function readMetadata(token: IToken): { name: string; key: MetadataKey; value: s
 const wholeQuotedText = new RegExp('^' + quotedTextPattern.source + '$');
 
 interface DiagramSettings {
-  directionDeclared: boolean;
   layoutDeclared: boolean;
-  direction: ArchiMateDirection | undefined;
   layout: ArchiMateLayout | undefined;
   layoutToken: IToken | undefined;
   readonly declaredMetadata: Set<MetadataKey>;
@@ -160,19 +137,11 @@ interface ValidationContext {
 }
 
 function collectSetting(
-  statement: Extract<Declaration, { kind: 'direction' | 'layout' | 'metadata' }>,
+  statement: Extract<Declaration, { kind: 'layout' | 'metadata' }>,
   settings: DiagramSettings,
   report: Report,
 ): void {
   switch (statement.kind) {
-    case 'direction':
-      if (settings.directionDeclared) {
-        report('DUPLICATE_DECLARATION', statement.value, 'Direction is already set.');
-        return;
-      }
-      settings.directionDeclared = true;
-      settings.direction = readDirection(statement.value, report);
-      return;
     case 'layout':
       if (settings.layoutDeclared) {
         report('DUPLICATE_DECLARATION', statement.value, 'Layout is already set.');
@@ -228,9 +197,7 @@ function collectEntity(statement: EntityDeclaration, collected: CollectedDeclara
 function collectDeclarations(declarations: readonly Declaration[], report: Report): CollectedDeclarations {
   const collected: CollectedDeclarations = {
     settings: {
-      directionDeclared: false,
       layoutDeclared: false,
-      direction: undefined,
       layout: undefined,
       layoutToken: undefined,
       declaredMetadata: new Set(),
@@ -257,7 +224,6 @@ function collectDeclarations(declarations: readonly Declaration[], report: Repor
           'Selections belong in an archimate-view-beta document.',
         );
         break;
-      case 'direction':
       case 'layout':
       case 'metadata':
         collectSetting(statement, collected.settings, report);
@@ -539,10 +505,8 @@ function buildModel(
       readonly nesting: readonly ArchiMateNesting[];
     },
 ): ArchiMateModel {
-  const selectedLayout = settings.layout ?? (settings.direction === undefined ? 'architecture' : undefined);
   return {
-    direction: settings.direction ?? 'TB',
-    ...(selectedLayout && { layout: selectedLayout }),
+    layout: settings.layout ?? 'auto',
     ...settings.metadata,
     elements: parts.elements,
     relationships: parts.relationships,

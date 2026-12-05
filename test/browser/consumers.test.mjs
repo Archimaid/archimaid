@@ -45,7 +45,7 @@ for (const bundler of ['vite', 'webpack', 'rollup']) {
   const install = `run "npm install --no-package-lock" in test/consumers/${bundler} first`;
   // Locally a missing install is a skip; in CI it means the install step was lost, which must not pass quietly.
   test(
-    `a ${bundler} build renders a graph-layout diagram`,
+    `a ${bundler} build renders an auto layout diagram`,
     {
       skip: !installed && !process.env.CI && install,
       timeout: 240_000,

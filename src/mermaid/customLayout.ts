@@ -1,7 +1,7 @@
 import { gridUnit } from '../archimate/grid.js';
 import type { Arrangement, MeasuredNode, PlacedNode } from './architectureLayout.js';
 
-// The same gap that separates cells in architecture layout keeps fallback elements apart from pinned ones.
+// The same gap that separates cells in auto layout keeps fallback elements apart from pinned ones.
 const fallbackGap = 72;
 
 export interface GridPosition {
@@ -41,7 +41,7 @@ interface Siblings {
 /**
  * Pins positioned nodes to the grid and hands the rest to the fallback, below the pinned ones.
  * Positions of nested nodes are relative to their parent's content area. Coordinates in the result
- * are absolute, as in architecture layout. A node never shrinks below its measured size or its children.
+ * are absolute, as in auto layout. A node never shrinks below its measured size or its children.
  */
 export function placeCustom(nodes: readonly MeasuredNode[], options: CustomLayoutOptions): Arrangement {
   const { positions, headerHeights, padding, fallback } = options;

@@ -93,7 +93,7 @@ relationship serving crm_supports_sales crm -> sales
 
 Use one namespace within a repository initially. Duplicate IDs must fail with both declaration locations available. Labels may change and declarations may move without changing explicit IDs. Keep semantic direction independent of SVG marker placement. Prefer explicit relationship IDs whenever references or long-lived identity matter; existing shorthand-generated collision suffixes do not promise stable identity under reordering.
 
-Model documents exclude direction, layout, nesting, positions, notes and diagram metadata. Those belong to views. Existing `archimate-beta` diagrams remain self-contained and keep their current behavior.
+Model documents exclude layout, nesting, positions, notes and diagram metadata. Those belong to views. Self-contained diagrams use `archimate-beta`.
 
 ## Views
 

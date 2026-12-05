@@ -1,4 +1,4 @@
-import type { ElkPoint } from 'elkjs/lib/elk.bundled.js';
+import type { Point } from '../architectureLayout.js';
 import type { ArchiMatePluginOptions } from '../archimateDetector.js';
 import type { RouteBundle } from '../orthogonalRouter.js';
 import type { DiagramColours, PaletteColours } from '../styles.js';
@@ -217,7 +217,7 @@ function drawEdge(
   defs: SVGDefsElement,
   prefix: string,
   { relationship, notation, accessibleName }: EdgeAppearance,
-  points: readonly ElkPoint[],
+  points: readonly Point[],
   colours: DiagramColours,
   pass: 'outline' | 'line' | 'both',
   bundle: RouteBundle | undefined,
@@ -267,14 +267,14 @@ function drawEdge(
   append(edge, 'title').textContent = accessibleName;
 }
 
-function polylineLength(points: readonly ElkPoint[]): number {
+function polylineLength(points: readonly Point[]): number {
   return points.slice(1).reduce((length, point, index) => {
     const previous = points[index] ?? point;
     return length + Math.hypot(point.x - previous.x, point.y - previous.y);
   }, 0);
 }
 
-function drawEdgeLabel(graph: SVGGElement, metrics: TextMetrics, position: ElkPoint, colours: DiagramColours): void {
+function drawEdgeLabel(graph: SVGGElement, metrics: TextMetrics, position: Point, colours: DiagramColours): void {
   const { x, y } = position;
   append(graph, 'rect', {
     x,

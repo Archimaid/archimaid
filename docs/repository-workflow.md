@@ -150,7 +150,7 @@ archimate-view-beta
   title: Customer Management applications
   include query "type = applicationComponent and property.domain = 'Customer Management'"
   include sales
-  layout architecture
+  layout auto
 ```
 
 Queries in views select elements; canonical relationships between the selected endpoints follow the existing inclusion/exclusion rules. Curated includes can coexist with queries and remain idempotent. Query membership is recalculated when the repository is loaded or the view is resolved, so new/updated canonical properties appear on rebuilding. Invalid queries fail repository validation and block compilation. Query source spans are available in `sources.queries`; an element selected by a query points to that query text in the include map. A canonical element literally named `query` still works with `include query` on its own line.

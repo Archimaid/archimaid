@@ -12,7 +12,6 @@ import {
   connector,
   description,
   directed,
-  direction,
   element,
   exclude,
   falseLiteral,
@@ -64,7 +63,7 @@ class ArchiMateParser extends CstParser {
     });
     this.CONSUME(EOF, {
       ERR_MSG:
-        'Expected a new line or an ArchiMate declaration (layout, direction, element, description, relationship, connector, note, nest, click, positions, or metadata).',
+        'Expected a new line or an ArchiMate declaration (layout, element, description, relationship, connector, note, nest, click, positions, or metadata).',
     });
   });
 
@@ -145,7 +144,6 @@ class ArchiMateParser extends CstParser {
 
   private readonly statement = this.RULE('statement', () => {
     this.OR([
-      { ALT: () => this.SUBRULE(this.directionStatement) },
       { ALT: () => this.SUBRULE(this.layoutStatement) },
       { ALT: () => this.SUBRULE(this.elementStatement) },
       { ALT: () => this.SUBRULE(this.descriptionStatement) },
@@ -186,11 +184,6 @@ class ArchiMateParser extends CstParser {
       this.CONSUME(colon);
       this.CONSUME(quoted, { LABEL: 'labelText' });
     });
-  });
-
-  private readonly directionStatement = this.RULE('directionStatement', () => {
-    this.CONSUME(direction);
-    this.CONSUME(identifier, { LABEL: 'value' });
   });
 
   private readonly layoutStatement = this.RULE('layoutStatement', () => {
@@ -360,7 +353,6 @@ export type Declaration =
   | { kind: 'property'; bounds: TokenBounds; id: IToken; key: IToken; value: IToken }
   | { kind: 'include'; bounds: TokenBounds; ids: readonly IToken[] }
   | { kind: 'exclude'; bounds: TokenBounds; id: IToken }
-  | { kind: 'direction'; value: IToken }
   | { kind: 'layout'; value: IToken }
   | { kind: 'metadata'; value: IToken }
   | { kind: 'element'; bounds: TokenBounds; type: IToken; id: IToken; name: IToken }
@@ -524,10 +516,6 @@ class DeclarationVisitor extends BaseVisitor {
     const child = Object.values(ctx)[0]?.[0];
     if (!child || !('children' in child)) throw new Error('Incomplete ArchiMate statement.');
     return this.visit(child);
-  }
-
-  directionStatement(ctx: Context): Declaration {
-    return { kind: 'direction', value: requiredToken(ctx, 'value') };
   }
 
   layoutStatement(ctx: Context): Declaration {

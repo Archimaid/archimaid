@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses [semantic versioning](https://semver.org/). While the version is 0.x and the header is `archimate-beta`, minor releases may change the syntax.
 
+## Unreleased
+
+### Changed
+
+- Rename the default layout to `auto`.
+
+### Removed
+
+- Remove graph layout and Archimaid's `elkjs` dependency, graph-layout bundle and bundled ELK licence notices.
+
 ## 0.3.0
 
 ### Language

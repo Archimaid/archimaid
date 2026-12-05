@@ -11,7 +11,7 @@ test('parses forward references, comments, CRLF, metadata and quoted Unicode tex
     '  title: Order fulfilment',
     '  accTitle: Orders: responsibilities',
     '  accDescr: Role and process',
-    '  direction LR',
+    '  layout auto',
     '  description fulfil "Pick, pack and dispatch."',
     '  relationship assignment clerk_to_fulfil clerk -> fulfil label "performs"',
     '  element businessRole clerk "Fulfilment clerk"',
@@ -19,7 +19,7 @@ test('parses forward references, comments, CRLF, metadata and quoted Unicode tex
   ].join('\r\n');
 
   assert.deepEqual(parseArchiMate(diagram), {
-    direction: 'LR',
+    layout: 'auto',
     title: 'Order fulfilment',
     accTitle: 'Orders: responsibilities',
     accDescription: 'Role and process',
@@ -44,15 +44,19 @@ test('parses forward references, comments, CRLF, metadata and quoted Unicode tex
   });
 });
 
-test('selects architecture layout by default and respects explicit graph directions', () => {
-  assert.equal(parseArchiMate('archimate-beta').layout, 'architecture');
-  assert.equal(parseArchiMate('archimate-beta\ndirection BT').layout, undefined);
-  assert.equal(parseArchiMate('archimate-beta\nlayout graph').direction, 'TB');
-  assert.equal(parseArchiMate('archimate-beta\nlayout graph').layout, 'graph');
-  assert.equal(parseArchiMate('archimate-beta\ndirection BT\nlayout architecture').layout, 'architecture');
-  assert.equal(parseArchiMate('archimate-beta\ndirection BT\nlayout framework').layout, 'framework');
-  assert.throws(() => parseArchiMate('archimate-beta\nlayout radial'), { code: 'INVALID_LAYOUT', line: 2, column: 8 });
-  assert.throws(() => parseArchiMate('archimate-beta\nlayout graph\nlayout architecture'), {
+test('selects auto layout by default and accepts only ArchiMate layouts', () => {
+  assert.equal(parseArchiMate('archimate-beta').layout, 'auto');
+  for (const layout of ['auto', 'framework', 'custom']) {
+    const model = parseArchiMate(`archimate-beta\nlayout ${layout}`);
+    assert.equal(model.layout, layout);
+  }
+  assert.throws(() => parseArchiMate('archimate-beta\nlayout radial'), {
+    code: 'INVALID_LAYOUT',
+    line: 2,
+    column: 8,
+    detail: 'Expected layout auto, framework, or custom.',
+  });
+  assert.throws(() => parseArchiMate('archimate-beta\nlayout framework\nlayout auto'), {
     code: 'DUPLICATE_DECLARATION',
     line: 3,
     column: 8,
@@ -349,14 +353,14 @@ test('skips a leading frontmatter block and reports later errors at their file l
     column: 15,
   });
   assert.throws(
-    () => parseArchiMate([...frontmatter, 'archimate-beta', 'direction up'].join('\n'), { lineOffset: 2 }),
-    { code: 'INVALID_DIRECTION', line: 8, column: 11 },
+    () => parseArchiMate([...frontmatter, 'archimate-beta', 'layout radial'].join('\n'), { lineOffset: 2 }),
+    { code: 'INVALID_LAYOUT', line: 8, column: 8 },
   );
 });
 
 test('recognizes frontmatter fences the way Mermaid does and keeps file line numbers', () => {
   const body = ['config:', '  theme: dark'];
-  const after = ['archimate-beta', 'direction up'];
+  const after = ['archimate-beta', 'layout radial'];
   for (const [label, lines, eol] of [
     ['trailing space on the closing fence', ['---', ...body, '--- ', ...after], '\n'],
     ['trailing whitespace on the opening fence', ['--- \t', ...body, '---', ...after], '\n'],
@@ -368,7 +372,7 @@ test('recognizes frontmatter fences the way Mermaid does and keeps file line num
     const expectedLine = lines.length;
     assert.throws(
       () => parseArchiMate(lines.join(eol)),
-      { code: 'INVALID_DIRECTION', line: expectedLine, column: 11 },
+      { code: 'INVALID_LAYOUT', line: expectedLine, column: 8 },
       label,
     );
   }
@@ -555,15 +559,9 @@ test('replaces parser internals with plain messages and suggestions', () => {
       'Expected access mode read, write, readWrite, or unspecified. Did you mean "read"?',
     ],
     [
-      'archimate-beta\ndirection lr',
-      'INVALID_DIRECTION',
-      'Expected direction TB, TD, BT, LR, or RL. Did you mean "LR"?',
-    ],
-    ['archimate-beta\ndirection up', 'INVALID_DIRECTION', 'Expected direction TB, TD, BT, LR, or RL.'],
-    [
       'archimate-beta\nlayout framwork',
       'INVALID_LAYOUT',
-      'Expected layout architecture, framework, graph, or custom. Did you mean "framework"?',
+      'Expected layout auto, framework, or custom. Did you mean "framework"?',
     ],
   ]) {
     assert.throws(() => parseArchiMate(source), { code, detail });
@@ -576,7 +574,7 @@ test('validateArchiMate collects independent semantic errors with their ranges',
     'element businessRole b ""',
     'element busnessRole a "A"',
     'b --> missing',
-    'direction lr',
+    'layout radial',
   ].join('\n');
   const { model, diagnostics } = validateArchiMate(source, { lineOffset: 1 });
   assert.equal(model, undefined);
@@ -593,7 +591,7 @@ test('validateArchiMate collects independent semantic errors with their ranges',
       ['error', 'INVALID_TEXT', 3, 24, 3, 26],
       ['error', 'UNKNOWN_ELEMENT_TYPE', 4, 9, 4, 20],
       ['error', 'UNKNOWN_ELEMENT', 5, 7, 5, 14],
-      ['error', 'INVALID_DIRECTION', 6, 11, 6, 13],
+      ['error', 'INVALID_LAYOUT', 6, 8, 6, 14],
     ],
   );
   assert.throws(() => parseArchiMate(source), { code: 'UNKNOWN_ELEMENT_TYPE', line: 3 });
@@ -736,7 +734,7 @@ test('an element block nests the elements declared in it, with or without a rela
   assert.deepEqual(errors(['element grouping g "G" {', '  element businessActor a "A"']), [
     ['SYNTAX_ERROR', 3, 'Expected "}" on its own line to close the element block.'],
   ]);
-  assert.deepEqual(errors(['element grouping g "G" {', '  layout graph', '}']), [
+  assert.deepEqual(errors(['element grouping g "G" {', '  layout framework', '}']), [
     [
       'SYNTAX_ERROR',
       3,
@@ -836,8 +834,10 @@ test('places nested elements without a position inside their parent without a wa
 });
 
 test('other layouts ignore positions but still reject invalid ones', () => {
-  const graph = customLayout('    clerk at 0 0').replace('layout custom', 'layout graph');
-  assert.deepEqual(validateArchiMate(graph).diagnostics, []);
+  for (const layout of ['auto', 'framework']) {
+    const source = customLayout('    clerk at 0 0').replace('layout custom', 'layout ' + layout);
+    assert.deepEqual(validateArchiMate(source).diagnostics, []);
+  }
   const errors = validateArchiMate(
     customLayout('    clerk at 0 0\n    clerk at 1 1\n    clerk from X\n    oms at 0 0 size 0x2'),
   )
@@ -1092,8 +1092,7 @@ test('shared-model validation retains file ranges for independent semantic error
 
 test('model documents reject presentation, notes and element blocks', () => {
   for (const statement of [
-    'direction LR',
-    'layout graph',
+    'layout framework',
     'title: Shared model',
     'accTitle: Model',
     'accDescr { Model }',

@@ -1,4 +1,3 @@
-import type { ELK, ElkNode } from 'elkjs/lib/elk.bundled.js';
 import type { ArchiMateModel } from '../../archimate/model.js';
 import {
   placeArchitecture,
@@ -9,48 +8,12 @@ import {
 } from '../architectureLayout.js';
 import { placeCustom } from '../customLayout.js';
 import type { LayoutGraph } from './graph.js';
-import { layoutPadding, usesArchitectureLayout } from './shared.js';
+import { layoutPadding } from './shared.js';
 
 const architectureRows = ['strategy', 'business', 'application', 'technology', 'implementationAndMigration'];
-type ElkConstructor = new () => ELK;
-
-function isElkConstructor(value: unknown): value is ElkConstructor {
-  return typeof value === 'function';
-}
-
-function property(value: unknown, name: string): unknown {
-  return (typeof value === 'object' || typeof value === 'function') && value !== null
-    ? Reflect.get(value, name)
-    : undefined;
-}
-
-// ELK ships a CommonJS bundle that marks itself as an ES module. Depending on the bundler, the default
-// import is the constructor itself or module.exports with the constructor on its default property.
-export function resolveElkConstructor(loaded: unknown): ElkConstructor {
-  const constructor = [loaded, property(loaded, 'default'), property(property(loaded, 'default'), 'default')].find(
-    isElkConstructor,
-  );
-  if (!constructor) {
-    throw new Error('The elkjs module did not provide its layout constructor.');
-  }
-  return constructor;
-}
-
-let elkInstance: Promise<ELK> | undefined;
-
-// Only graph layout needs ELK, so the 1.5 MB bundle loads on first use.
-function loadElk(): Promise<ELK> {
-  elkInstance ??= import('elkjs/lib/elk.bundled.js')
-    .then((loaded) => new (resolveElkConstructor(loaded))())
-    .catch((error: unknown) => {
-      elkInstance = undefined;
-      throw error;
-    });
-  return elkInstance;
-}
 
 export interface DiagramLayout {
-  readonly root: ElkNode;
+  readonly root: Arrangement;
   readonly width: number;
   readonly height: number;
 }
@@ -119,32 +82,20 @@ function placeCustomDiagram(model: ArchiMateModel, graph: LayoutGraph, maxRowWid
   });
 }
 
-export async function layoutDiagram(
-  model: ArchiMateModel,
-  graph: LayoutGraph,
-  maxRowWidth: number,
-): Promise<DiagramLayout> {
+export function layoutDiagram(model: ArchiMateModel, graph: LayoutGraph, maxRowWidth: number): DiagramLayout {
   const { input } = graph;
-  let root: ElkNode;
+  let root: Arrangement;
   if (model.layout === 'custom') {
-    root = { ...input, ...placeCustomDiagram(model, graph, maxRowWidth) };
-  } else if (usesArchitectureLayout(model)) {
-    const { placements, relationships, labelHeight } = architectureInputs(graph);
-    root = {
-      ...input,
-      ...placeArchitecture(input.children, placements, relationships, {
-        rowOrder: architectureRows,
-        padding: layoutPadding,
-        labelHeight,
-        framework: model.layout === 'framework',
-        maxRowWidth,
-      }),
-    };
+    root = placeCustomDiagram(model, graph, maxRowWidth);
   } else {
-    root = await (await loadElk()).layout(input);
-  }
-  if (root.width === undefined || root.height === undefined) {
-    throw new Error('ELK did not return the ArchiMate diagram size.');
+    const { placements, relationships, labelHeight } = architectureInputs(graph);
+    root = placeArchitecture(input.children, placements, relationships, {
+      rowOrder: architectureRows,
+      padding: layoutPadding,
+      labelHeight,
+      framework: model.layout === 'framework',
+      maxRowWidth,
+    });
   }
   return { root, width: root.width, height: root.height };
 }

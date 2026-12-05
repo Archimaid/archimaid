@@ -211,7 +211,6 @@ test('serialization round-trips every validated diagram field and protects liter
   const model = parseArchiMate(
     [
       'archimate-beta',
-      'direction RL',
       'layout custom',
       'title: "A %% title"',
       'accTitle: "Accessible"',
@@ -239,7 +238,12 @@ test('serialization round-trips every validated diagram field and protects liter
   assert.match(compiled, /\\u0025\\u0025/);
   assert.deepEqual(validateArchiMate(compiled).model, frozen);
   assert.equal(serializeArchiMate(frozen), compiled);
-  for (const source of ['archimate-beta', 'archimate-beta\ndirection LR', 'archimate-beta\nlayout graph']) {
+  for (const source of [
+    'archimate-beta',
+    'archimate-beta\nlayout auto',
+    'archimate-beta\nlayout framework',
+    'archimate-beta\nlayout custom',
+  ]) {
     const original = parseArchiMate(source);
     assert.deepEqual(parseArchiMate(serializeArchiMate(original)), original);
   }

@@ -30,7 +30,7 @@ function countCrossings(paths) {
 
 test('the default layout aligns the claims branches and preserves relationship endpoints', async () => {
   const example = await readFile(new URL('../../examples/cross-layer-relationships.mmd', import.meta.url), 'utf8');
-  const source = example.replace(/^\s*layout architecture\r?\n/m, '\n');
+  const source = example.replace(/^\s*layout auto\r?\n/m, '\n');
   const { nesting, relationships } = parseArchiMate(source);
   const hidden = new Set(nesting.map(({ relationship }) => relationship));
 

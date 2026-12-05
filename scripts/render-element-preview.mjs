@@ -27,7 +27,7 @@ const legend = relationshipTypes.flatMap((type) => {
 // Grouping can be connected to another Grouping by each relationship type.
 const relationshipSource = [
   'archimate-beta',
-  'direction LR',
+  'layout auto',
   ...legend.flatMap(({ type, options }, index) => [
     `element grouping source_${index} "Source"`,
     `element grouping target_${index} "Target"`,

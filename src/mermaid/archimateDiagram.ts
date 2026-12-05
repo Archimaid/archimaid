@@ -70,12 +70,12 @@ export function createArchimateDiagram(options: Required<ArchiMatePluginOptions>
       },
     },
     renderer: {
-      async draw(_text, id, _version, diagram) {
+      draw(_text, id, _version, diagram) {
         if (!model) {
           throw new Error('Parse an ArchiMate diagram before rendering it.');
         }
 
-        await renderArchiMate(model, id, diagram.db.getDiagramTitle?.() ?? '', options, getConfig?.(), logger);
+        renderArchiMate(model, id, diagram.db.getDiagramTitle?.() ?? '', options, getConfig?.(), logger);
       },
     },
     styles: archimateStyles,

@@ -38,10 +38,10 @@ function freeze(value) {
 }
 
 test('curated views select canonical elements in include order and relationships between selected endpoints', () => {
-  const result = view(['title: Sales landscape', 'include sales, crm, erp', 'include crm', 'direction LR']);
+  const result = view(['title: Sales landscape', 'include sales, crm, erp', 'include crm', 'layout framework']);
   assert.deepEqual(result.diagnostics, []);
   assert.equal(result.model.title, 'Sales landscape');
-  assert.equal(result.model.direction, 'LR');
+  assert.equal(result.model.layout, 'framework');
   assert.deepEqual(
     result.model.elements.map(({ id }) => id),
     ['sales', 'crm', 'erp'],
@@ -179,12 +179,11 @@ test('view notes validate anchors and text and cannot shadow any canonical ident
     assert.equal(view(lines).model, undefined);
 });
 
-test('view metadata, direction and custom positions use existing presentation validation', () => {
+test('view metadata and custom positions use existing presentation validation', () => {
   const result = view([
     'title: Sales',
     'accTitle: Sales support',
     'accDescr { CRM supports sales. }',
-    'direction LR',
     'layout custom',
     'include crm, sales',
     'note n "Decision"',
@@ -205,9 +204,9 @@ test('view metadata, direction and custom positions use existing presentation va
     { id: 'n', x: 0, y: 10 },
   ]);
   assert.deepEqual(result.model.anchors, [{ relationship: 'crm_sales', source: 'R', target: 'L' }]);
-  assert.equal(result.sources.positions.get('crm').statement.line, 10);
-  assert.equal(result.sources.anchors.get('crm_sales').statement.line, 13);
-  assert.equal(view(['direction sideways']).diagnostics[0].code, 'INVALID_DIRECTION');
+  assert.equal(result.sources.positions.get('crm').statement.line, 9);
+  assert.equal(result.sources.anchors.get('crm_sales').statement.line, 12);
+  assert.equal(view(['layout radial']).diagnostics[0].code, 'INVALID_LAYOUT');
   assert.equal(view(['title: A', 'title: B']).diagnostics[0].code, 'DUPLICATE_DECLARATION');
 });
 
@@ -305,7 +304,7 @@ test('view parsing rejects model declarations and malformed selections and recov
     assert.equal(result.diagnostics[0].code, 'SYNTAX_ERROR');
   }
   assert.deepEqual(view(['include crm']).diagnostics, []);
-  assert.deepEqual(view([]).model, { direction: 'TB', layout: 'architecture', elements: [], relationships: [] });
+  assert.deepEqual(view([]).model, { layout: 'auto', elements: [], relationships: [] });
 });
 
 test('view language additions preserve diagram identifiers and keep document headers separate', () => {
