@@ -1,6 +1,6 @@
 # Archimaid: Enterprise Architecture as Code
 
-Status: phases 01 and 02 are implemented and validated in the source checkout. Together they define the proposed scope of Archimaid 1.0; repository capabilities are not yet published. Phases 03–05 remain deferred.
+Status: phases 01 and 02 are implemented and validated in the source checkout. Together they define the proposed scope of Archimaid 1.0; repository capabilities are included in the 0.3.0 release. Phases 03–05 remain deferred.
 
 ## Scope and architectural decisions
 
@@ -109,6 +109,8 @@ Organizations need owner, lifecycle, criticality, vendor, domain and application
 
 Schemas define data types, required keys, allowed values and useful constraints. Reject invalid values with source locations. Index elements, relationships, incoming/outgoing dependencies, properties and view membership. Expose search/filtering and query APIs shared by CLI and Studio. Dependency and impact analysis should return paths, affected elements and affected views with explicit scope and limitations. Results are derived from the model's declared relationships.
 
+The 1.0 skill scope separates [archimaid-syntax](../skills/archimaid-syntax/SKILL.md) for language/modelling from [archimaid-repository](../skills/archimaid-repository/SKILL.md) for reuse, lifecycle conventions, integrity and Git workflows. Both ship with 0.3.0; the repository skill explicitly consults syntax before model/view edits. These instructions do not implement deferred governance automation.
+
 ## Git-native collaboration and governance
 
 The desired workflow is: issue → architecture branch → model/view edits → PR → validation → architect review → merge → generated outputs. Use GitHub's review, protected branches, status checks and `CODEOWNERS` instead of building another approval system. Domain ownership can follow `/model/business/`, `/model/application/`, `/model/technology/` and `/model/strategy/`. Later semantic review tooling can identify cross-domain owners affected even when their files did not change.
@@ -201,7 +203,7 @@ Before release, confirm both acceptance gates, document the supported syntax and
 
 ## Implementation and validation evidence
 
-Phase 01 provides the shared-model foundation; phase 02 adds repository intelligence on that foundation. The package version remains 0.2.2 while these repository features await release. All beta headers remain experimental until the release contract is agreed.
+Phase 01 provides the shared-model foundation; phase 02 adds repository intelligence on that foundation. Version 0.3.0 delivers these capabilities ahead of the first major release. All beta headers remain experimental until the release contract is agreed.
 
 | Capability | Implementation | Validation |
 | --- | --- | --- |

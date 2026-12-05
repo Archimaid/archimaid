@@ -2,6 +2,34 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses [semantic versioning](https://semver.org/). While the version is 0.x and the header is `archimate-beta`, minor releases may change the syntax.
 
+## 0.3.0
+
+### Language
+
+- Add experimental `archimate-model-beta` sources for canonical elements, relationships, descriptions, links and properties across files. Resolve forward references together and retain original file locations and related duplicate origins. Existing standalone `archimate-beta` diagrams remain supported.
+- Add experimental `archimate-view-beta` sources: curated element includes, automatic relationships between selected endpoints, exclusions, nesting, notes and layout. Dynamic `include query "<expression>"` selectors reuse the same canonical model.
+- Add string, finite-number and boolean `property` statements to shared models and standalone diagrams. Optional manifest schemas validate required keys, types, typed enums and concept scopes.
+- Export browser-safe `validateArchiMateModel`, `resolveArchiMateView`, `serializeArchiMate`, `readPropertySchema`, `validatePropertySchema`, `createArchiMateIndex`, `searchArchiMate`, `queryArchiMate`, `traverseArchiMate`, `impactArchiMate` and `ArchiMateQueryError` from `archimaid/language`, with semantic, property, schema, source-map and result types. Shared-model property locations use `sources.properties`; dynamic view selectors use `sources.queries`.
+- Add error codes `INVALID_MODEL_STATEMENT`, `INVALID_VIEW_STATEMENT`, `INVALID_VIEW_REFERENCE`, `INVALID_PROPERTY`, `DUPLICATE_PROPERTY`, `MISSING_PROPERTY`, `INVALID_PROPERTY_SCHEMA` and `INVALID_QUERY`.
+
+### Command line
+
+- Add `archimaid repository validate` and `repository compile`, with whole-repository validation, deterministic self-contained diagram output, source-input protection, atomic file replacement and clean source output when compiling to `-`.
+- Add `repository search`, `query`, `dependencies` and `impact`. Search supports kind/text/type/layer filters; dependency and impact analysis supports direction, depth and repeated relationship-type filters. Both analyses return declared paths; impact also identifies affected curated/dynamic views.
+- Preserve text, JSON and GitHub diagnostics and standalone commands. Invalid usage exits with status 2; validation errors with 1; success, including warnings, with 0. Repository diagnostics include `INVALID_MANIFEST`, `REPOSITORY_IO_ERROR`, `NO_MODEL_SOURCES`, `SOURCE_ROLE_CONFLICT`, `UNKNOWN_VIEW`, `INVALID_QUERY` and `INVALID_ANALYSIS`.
+
+### Examples
+
+- Package a complete multi-domain repository with a versioned manifest, business/application/technology sources, typed properties and schema, three curated views and one dynamic view. Compile these views before rendering through Mermaid.
+
+### Project
+
+- Split the agent guidance into packaged `archimaid-syntax` (language, modelling, validation and standalone diagrams) and `archimaid-repository` (canonical reuse, lifecycle metadata, integrity and Git workflows). The repository skill explicitly consults the syntax skill for model/view changes. Update discovery, catalogue generation and documentation checks for both skills.
+
+- Add Node-only `archimaid/repository` with `loadArchiMateRepository` and public manifest, repository, view, diagnostic and result types. Manifest version 1 loads local relative files/directories deterministically; derived indexes track identities, types, layers, properties, endpoints and view membership.
+- Document repository authoring, installed CLI and GitHub CI workflows, safe bounded queries, analysis limits and the architecture/roadmap. This is a 0.x release ahead of 1.0; beta syntax remains experimental and later governance, portal and federation phases remain deferred.
+- Include third-party licence texts, attribution and upstream source links with the browser distribution.
+
 ## 0.2.2
 
 ### Language

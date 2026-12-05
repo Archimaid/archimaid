@@ -6,4 +6,4 @@
 
 - [ ] Tests cover the change
 - [ ] `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:browser` pass
-- [ ] README, SKILL.md and examples are updated if the syntax changed
+- [ ] README, archimaid-syntax and examples are updated if the syntax changed; archimaid-repository is updated for repository workflow changes

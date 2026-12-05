@@ -28,14 +28,14 @@ Run `npm run format` to apply Prettier. The bundler consumer tests skip locally 
 
 - Keep a pull request to one concern, and a commit to one logical step.
 - Add or update a test with every behaviour change. Language changes go in `test/language.test.mjs`, CLI changes in `test/cli.test.mjs`, and rendering changes in `test/browser/`. Browser tests share their helpers in `test/browser/helpers.mjs`.
-- When a change affects the syntax, update `README.md`, `skills/archimaid/SKILL.md` and the examples in the same pull request. A test parses every `archimate-beta` example in the README and the skill.
+- When a change affects the syntax, update `README.md`, `skills/archimaid-syntax/SKILL.md` and the examples in the same pull request. A test parses every `archimate-beta` example in the README and both skills.
 - Do not suppress type errors or delete failing tests.
 - Write commit subjects in the imperative mood, for example "Wrap long relationship labels", and explain why in the body when it is not obvious.
 
 ## Adding an element type
 
 1. Add the type to `elementTypes` in `src/archimate/catalogue.ts` with its name, description, layer, aspect, outline and icon. Add a new icon to `icons` if no existing figure fits.
-2. Run `npm run reference` to regenerate `docs/reference.md` and the element table in the agent skill.
+2. Run `npm run reference` to regenerate `docs/reference.md` and the element table in the syntax skill.
 3. Run `npm run render:preview` to regenerate `examples/element-preview.svg`, and check the new figure.
 4. Run all checks.
 
@@ -53,17 +53,17 @@ Releases are published by `.github/workflows/release.yml` when a `vX.Y.Z` tag is
 
 - [ ] `CHANGELOG.md` has a section headed exactly `## X.Y.Z` above the previous release; the release workflow fails without it. Group entries under the existing headings (`Language`, `Rendering`, `Command line`, `Examples`, `Project`) and name new exports, options, and error or warning codes.
 - [ ] `README.md` covers every user-facing change: the syntax sections, `Host integration` for plugin options, and `Language API` for new exports or result fields.
-- [ ] `skills/archimaid/SKILL.md` covers syntax or validation changes an agent needs. The copy in the [Claude plugin](https://github.com/Archimaid/claude-plugin) gets the same change after the release.
-- [ ] Catalogue changes: `npm run reference` has regenerated `docs/reference.md` and the element table in the skill.
-- [ ] Example changes: each `.mmd` file in `examples/` matches its rendered `.svg`. Element figure changes: `npm run render:preview`.
-- [ ] A `docs/proposal-*.md` that the release implements says so in its status.
+- [ ] `skills/archimaid-syntax/SKILL.md` covers syntax or validation changes an agent needs. Both skills are packaged; repository workflow changes also update `skills/archimaid-repository/SKILL.md`. The skills in the [Claude plugin](https://github.com/Archimaid/claude-plugin) get the same changes after the release.
+- [ ] Catalogue changes: `npm run reference` has regenerated `docs/reference.md` and the element table in the syntax skill.
+- [ ] Example changes: standalone diagram sources match their rendered SVGs. Shared-model examples validate as repositories, and their views compile and render. Element figure changes: `npm run render:preview`.
+- [ ] A tracked `docs/proposal-*.md` that the release implements says so in its status.
 - [ ] This guide and `FOUNDATION.md` still describe how the code works.
 - [ ] Links point to [try.archimaid.org](https://try.archimaid.org) for the designer and [archimaid.org](https://archimaid.org) for the site. The site reads the version from `package.json`; edit `site/` only to advertise something new.
 
 ### 3. Checks
 
 - [ ] `npm run lint`, `npm run typecheck`, `npm test` and `npm run test:browser` pass.
-- [ ] `npm pack --dry-run` lists the new files and nothing private.
+- [ ] `npm pack --dry-run` lists the new files and nothing private. Bundled third-party components have their licence texts, attribution and source links in `THIRD_PARTY_NOTICES.md` and `licenses/`; update them when dependencies change.
 
 ### 4. Pull request
 
@@ -80,7 +80,7 @@ Pushing the tag publishes to npm and cannot be undone.
 ### 6. Downstream
 
 - [ ] [Archimaid Designer](https://github.com/Archimaid/designer) depends on the new version. Write its lockfile with npm 10 (`npx npm@10.9.2 install --package-lock-only`), because Cloudflare builds with npm 10. Its `main` deploys to try.archimaid.org.
-- [ ] The Claude plugin's copy of `SKILL.md` matches, if the skill changed.
+- [ ] The Claude plugin's `archimaid-syntax` and `archimaid-repository` skills match the packaged skills after release.
 
 ## Reporting a problem
 

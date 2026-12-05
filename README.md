@@ -8,7 +8,7 @@
 [![Mermaid 12.3+ within 12.x](https://img.shields.io/badge/Mermaid-12.3%2B%20within%2012.x-ff3670)](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.3.0)
 [![ArchiMate 3.2](https://img.shields.io/badge/ArchiMate-3.2-6d44ae)](https://publications.opengroup.org/standards/archimate/c226)
 
-Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their structure in CI, and render them as SVG. This independent Mermaid plugin includes 60 element types, 11 relationship types, nesting, notes, and element links. The `archimate-beta` syntax is experimental. The source checkout also supports shared enterprise models, curated and dynamic views, typed properties, and repository queries; these repository features are unreleased.
+Archimaid lets you write ArchiMate® 3.2 diagrams in plain text, validate their structure in CI, and render them as SVG. This independent Mermaid plugin includes 60 element types, 11 relationship types, nesting, notes, and element links. The `archimate-beta` syntax is experimental. Version 0.3.0 adds shared enterprise models, curated and dynamic views, typed properties, and repository queries. All three source headers remain experimental during the 0.x releases.
 
 **Try it without installing anything in [Archimaid Designer](https://try.archimaid.org)**, a drag-and-drop editor in the browser that writes the text for you.
 
@@ -280,11 +280,13 @@ const renamed = source.slice(0, name.offset) + '"Customer data platform"' + sour
 
 `gridUnit` (20 pixels) and `layoutPadding` (24 pixels) describe the grid that custom layout positions refer to. A nested element's grid starts `layoutPadding` inside its container's left edge and below its header; each rendered element's SVG group carries that header height in `data-archimate-header-height`.
 
+Standalone `sources.properties`, when present, maps target ID to property key and then to `statement`, `target`, `key` and `value` spans.
+
 The same entry point exports `elementTypes`, `relationshipTypes` and `relationshipNames` for tooling that needs the catalogue. [Type reference](docs/reference.md)
 
 ### Shared models (experimental)
 
-`validateArchiMateModel(inputs)` from `archimaid/language` assembles canonical model sources without loading files. These repository APIs are available in this checkout after building and are not yet published. Each input supplies `{ file, source, lineOffset? }`. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links, typed properties and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
+`validateArchiMateModel(inputs)` from `archimaid/language` assembles canonical model sources without loading files. These repository APIs are included in version 0.3.0. Each input supplies `{ file, source, lineOffset? }`. Sources start with `archimate-model-beta` and together form one namespace. They allow elements, descriptions, links, typed properties and both relationship notations. Endpoints, descriptions and links may reference declarations in another source, in either order. Presentation, notes, nesting and element blocks are rejected with `INVALID_MODEL_STATEMENT`.
 
 ```js
 import { validateArchiMateModel } from 'archimaid/language';
@@ -367,11 +369,23 @@ node dist/cli.js repository compile examples/shared-model views/sales-landscape.
 node dist/cli.js render /tmp/sales.mmd /tmp/sales.svg
 ```
 
-These commands are available in this source checkout after building; they have not been published yet. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior and CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
+The examples above run from a built source checkout. With Archimaid 0.3.0 installed, use `npx archimaid repository ...` against your architecture repository. Repository validation and compilation support text, JSON and GitHub output and preserve original source locations. Compilation checks the whole repository, protects canonical inputs and replaces generated output only after successful writing. See the [repository workflow](docs/repository-workflow.md) for manifest version 1, the API, failure behavior and CI commands. Existing `validate` and `render` commands keep their single-diagram behavior.
 
 ### Repository intelligence
 
 Canonical elements and relationships accept typed metadata with `property <id> <key> <string|number|boolean>`. An optional manifest `properties` schema checks types, required keys, typed enums and concept scopes, with diagnostics at the original declarations/values. Metadata remains separate from view presentation.
+
+Properties also work in standalone diagrams:
+
+```text
+archimate-beta
+  element applicationComponent crm "CRM"
+  property crm owner "Commercial IT"
+  property crm annualCost 25000
+  property crm critical true
+```
+
+The language entry exports `readPropertySchema` and `validatePropertySchema` for schemas, plus `createArchiMateIndex`, `searchArchiMate`, `queryArchiMate`, `traverseArchiMate`, `impactArchiMate` and `ArchiMateQueryError` for browser-safe intelligence. Related semantic, source, schema and result types are exported alongside these functions. Invalid model/view statements and selections report `INVALID_MODEL_STATEMENT`, `INVALID_VIEW_STATEMENT` or `INVALID_VIEW_REFERENCE`; property validation reports `INVALID_PROPERTY`, `DUPLICATE_PROPERTY`, `MISSING_PROPERTY` or `INVALID_PROPERTY_SCHEMA`; malformed queries report `INVALID_QUERY`.
 
 ```sh
 node dist/cli.js repository search examples/shared-model --text CRM --format json
@@ -380,7 +394,7 @@ node dist/cli.js repository dependencies examples/shared-model hosting --directi
 node dist/cli.js repository impact examples/shared-model crm --depth 2 --format json
 ```
 
-Dynamic views combine `include query "type = applicationComponent and property.critical = true"` with curated includes and the existing relationship selection rules. The same browser-safe index/query/traversal APIs serve CLI and Studio hosts. Dependency and impact results report declared paths and affected views with explicit direction/depth/type controls. See the [repository reference](docs/repository-workflow.md) for schema rules, the safe query grammar, API details, limitations and the representative 5,000-element test workload. These changes remain unreleased.
+Dynamic views combine `include query "type = applicationComponent and property.critical = true"` with curated includes and the existing relationship selection rules. The same browser-safe index/query/traversal APIs serve CLI and Studio hosts. Dependency and impact results report declared paths with explicit direction/depth/type controls; impact results also identify affected views. See the [repository reference](docs/repository-workflow.md) for schema rules, the safe query grammar, API details, limitations and the representative 5,000-element test workload. These capabilities are included in version 0.3.0.
 
 ## Coverage
 
@@ -409,7 +423,18 @@ npm install mermaid /path/to/package.tgz
 
 Use `npm run typecheck` to check TypeScript without emitting files and `npm run render:preview` to regenerate the notation sheet. After changing the catalogue, run `npm run reference` to regenerate the type reference; a test fails while it is stale. The browser tests exercise the plugin through a real Mermaid host.
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for checks, conventions and how to add an element type. Report security issues as described in [SECURITY.md](SECURITY.md). To generate or edit diagrams with an agent, point it to the repository skill. It covers syntax, relationship direction, and validation commands. [Foundation](FOUNDATION.md) · [Agent skill](skills/archimaid/SKILL.md)
+See [CONTRIBUTING.md](CONTRIBUTING.md) for checks, conventions and how to add an element type. Report security issues as described in [SECURITY.md](SECURITY.md). [Foundation](FOUNDATION.md) describes the design.
+
+### Agent skills
+
+Two complementary skills are included in the repository and npm package. The former `skills/archimaid/SKILL.md` entry is replaced by the two paths below. Keep both skill directories beside one another, and preserve the package's `docs/` and `examples/` paths for their relative reference links.
+
+| Skill | Use it for |
+| --- | --- |
+| [archimaid-syntax](skills/archimaid-syntax/SKILL.md) | Language, ArchiMate modelling, validation, layout and standalone diagrams; shared model and view syntax |
+| [archimaid-repository](skills/archimaid-repository/SKILL.md) | Repository structure, canonical reuse, lifecycle metadata, integrity, impact analysis and Git workflows |
+
+The syntax skill works independently of repository structure and Git. The repository skill explicitly instructs agents to read the syntax skill before model or view changes; dependencies are not loaded automatically. Both skills support the implemented 0.3.0 features and belong to the planned 1.0 scope. Lifecycle conventions use typed properties; governance automation remains deferred.
 
 ## Support
 
@@ -421,4 +446,4 @@ Archimaid is free and built in the maintainer's own time. If it saves you time, 
 - The Open Group's reference cards illustrate element figures and relationship notation. [Reference cards N221](https://www.opengroup.org/sites/default/files/docs/downloads/n221p.pdf)
 - Mermaid provides the external diagram API, and ELK provides the graph layout. [Mermaid diagram guide](https://mermaid.js.org/community/new-diagram.html) · [ELK](https://eclipse.dev/elk/)
 
-The plugin code is licensed under the [MIT License](LICENSE). The maintainer uses the ArchiMate® 3.2 Specification under an [ArchiMate Specification Non-Commercial License](https://www.opengroup.org/archimate-licensed-downloads) from The Open Group. That licence covers the maintainer only and does not extend to users or contributors. Archimaid is an independent project and is not affiliated with or endorsed by The Open Group. ArchiMate is a registered trademark of The Open Group in the United States and other countries.
+The plugin code is licensed under the [MIT License](LICENSE). Bundled dependencies retain their own licences; see [third-party notices](THIRD_PARTY_NOTICES.md) for licence texts, attribution and source locations. The maintainer uses the ArchiMate® 3.2 Specification under an [ArchiMate Specification Non-Commercial License](https://www.opengroup.org/archimate-licensed-downloads) from The Open Group. That licence covers the maintainer only and does not extend to users or contributors. Archimaid is an independent project and is not affiliated with or endorsed by The Open Group. ArchiMate is a registered trademark of The Open Group in the United States and other countries.
