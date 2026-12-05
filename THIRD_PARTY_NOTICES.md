@@ -10,9 +10,9 @@ Source: [Chevrotain repository at the published source revision](https://github.
 
 ## ELK / elkjs
 
-The lazy-loaded graph-layout chunk includes `elkjs` 0.12.1. This component is distributed under the Eclipse Public License 2.0 (EPL-2.0). Its upstream licence expression also permits GPL-3.0-or-later as a secondary licence under the conditions stated in the upstream notices. The complete upstream licence is included in [licenses/EPL-2.0.md](licenses/EPL-2.0.md).
+The lazy-loaded graph-layout chunk includes `elkjs` 0.12.2. This component is distributed under the Eclipse Public License 2.0 (EPL-2.0). Its upstream licence expression also permits GPL-3.0-or-later as a secondary licence under the conditions stated in the upstream notices. The complete upstream licence is included in [licenses/EPL-2.0.md](licenses/EPL-2.0.md).
 
-The corresponding Source Code is available under the EPL-2.0 from the [elkjs source revision for this package](https://github.com/kieler/elkjs/tree/624ae90aa37110033a8af59c5ccbb292708b4317), including its build configuration, and the [Eclipse Layout Kernel 0.12.1 sources](https://github.com/eclipse/elk/tree/v0.12.1). Archimaid bundles and minifies the upstream JavaScript without changing its layout implementation.
+The corresponding Source Code is available under the EPL-2.0 from the [elkjs source revision for this package](https://github.com/kieler/elkjs/tree/4ef2a1def157aab8a5ba6ae0807f888c982f8f7d), including its build configuration, and the [Eclipse Layout Kernel 0.12.2 sources](https://github.com/eclipse/elk/tree/v0.12.2). Archimaid bundles and minifies the upstream JavaScript without changing its layout implementation.
 
 The upstream JavaScript carries these notices, reproduced below:
 

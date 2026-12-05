@@ -12,6 +12,10 @@ All notable changes to this package are documented here. The format follows [Kee
 - Export browser-safe `validateArchiMateModel`, `resolveArchiMateView`, `serializeArchiMate`, `readPropertySchema`, `validatePropertySchema`, `createArchiMateIndex`, `searchArchiMate`, `queryArchiMate`, `traverseArchiMate`, `impactArchiMate` and `ArchiMateQueryError` from `archimaid/language`, with semantic, property, schema, source-map and result types. Shared-model property locations use `sources.properties`; dynamic view selectors use `sources.queries`.
 - Add error codes `INVALID_MODEL_STATEMENT`, `INVALID_VIEW_STATEMENT`, `INVALID_VIEW_REFERENCE`, `INVALID_PROPERTY`, `DUPLICATE_PROPERTY`, `MISSING_PROPERTY`, `INVALID_PROPERTY_SCHEMA` and `INVALID_QUERY`.
 
+### Rendering
+
+- Update the graph-layout engine `elkjs` from 0.12.1 to 0.12.2.
+
 ### Command line
 
 - Add `archimaid repository validate` and `repository compile`, with whole-repository validation, deterministic self-contained diagram output, source-input protection, atomic file replacement and clean source output when compiling to `-`.
@@ -23,6 +27,8 @@ All notable changes to this package are documented here. The format follows [Kee
 - Package a complete multi-domain repository with a versioned manifest, business/application/technology sources, typed properties and schema, three curated views and one dynamic view. Compile these views before rendering through Mermaid.
 
 ### Project
+
+- Update development tooling, including Mermaid 12.4.1 and Playwright 1.65.2, and refresh the transitive `cross-spawn` and DOMPurify resolutions to 7.1.2 and 3.5.1 respectively, clearing the remaining dependency audit findings.
 
 - Split the agent guidance into packaged `archimaid-syntax` (language, modelling, validation and standalone diagrams) and `archimaid-repository` (canonical reuse, lifecycle metadata, integrity and Git workflows). The repository skill explicitly consults the syntax skill for model/view changes. Update discovery, catalogue generation and documentation checks for both skills.
 
