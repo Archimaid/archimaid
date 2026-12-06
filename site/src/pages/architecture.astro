@@ -43,6 +43,27 @@ const workflow = [
   ['Merge', 'Views and diagrams rebuild from the accepted model.'],
 ] as const;
 
+const starter = [
+  {
+    label: 'Layer folders',
+    layer: 'strategy',
+    title: 'A place for every element',
+    text: 'One model folder per ArchiMate layer, with a small example that validates, and an overview view.',
+  },
+  {
+    label: 'Git and CI',
+    layer: 'technology',
+    title: 'Checks from the first commit',
+    text: 'A package.json that pins Archimaid and a GitHub Actions workflow that validates every pull request.',
+  },
+  {
+    label: 'Coding agents',
+    layer: 'application',
+    title: 'Instructions for assistants',
+    text: 'AGENTS.md points agents at the skills shipped in the installed Archimaid version.',
+  },
+] as const;
+
 const intelligence = [
   {
     label: 'Typed properties',
@@ -115,6 +136,30 @@ const roadmap: readonly { status: Status; phase: string; title: string; text: st
   },
 ];
 
+const initCommand = `npx ${project.packageName} init my-architecture`;
+
+const initSession = `$ ${initCommand}
+Created an Archimaid repository in my-architecture
+  archimaid.json
+  model/strategy/strategy.mmd
+  model/business/business.mmd
+  model/application/application.mmd
+  model/technology/technology.mmd
+  model/motivation/motivation.mmd
+  model/implementation/implementation.mmd
+  views/overview.mmd
+  README.md
+  AGENTS.md
+  package.json
+  .gitignore
+  .github/workflows/architecture.yml
+
+Next steps:
+  cd my-architecture
+  git init
+  npm install
+  npm run validate`;
+
 const queryCommands = `$ npx archimaid repository query . "type = applicationComponent and property.lifecycle = 'retiring'"
 $ npx archimaid repository impact . crm --direction both --depth 2 --format json`;
 
@@ -173,6 +218,21 @@ const walkthrough = await findArticle(AGENT_WALKTHROUGH_ID);
             }
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="init-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Start a repository</span>
+        <h2 id="init-heading">One command to a repository that validates.</h2>
+        <p>
+          <code>archimaid init</code> sets up the folders, an example model, a view and the CI check. It never
+          overwrites existing files, and it does not run Git or npm for you.
+        </p>
+      </div>
+      <div class="tiles-and-code">
+        <FeatureTiles tiles={starter} />
+        <CodePanel fileName="terminal" source={initSession} language="plain" />
       </div>
     </section>
 
@@ -267,7 +327,7 @@ const walkthrough = await findArticle(AGENT_WALKTHROUGH_ID);
           diagram cannot.
         </p>
       </div>
-      <div class="intelligence">
+      <div class="tiles-and-code">
         <FeatureTiles tiles={intelligence} />
         <CodePanel fileName="terminal" source={queryCommands} language="plain" />
       </div>
@@ -349,10 +409,11 @@ const walkthrough = await findArticle(AGENT_WALKTHROUGH_ID);
           <span class="eyebrow">Start small</span>
           <h2>Model one domain this week.</h2>
           <p>
-            Add archimaid.json, move two or three diagrams into a shared model, and turn on the CI check. Grow from there.
+            Run <code>archimaid init</code>, move two or three diagrams into the shared model, and push. The CI check is
+            already there. Grow from there.
           </p>
           <div class="start-actions">
-            <InstallCommand />
+            <InstallCommand command={initCommand} />
             <a class="button accent" href={project.repositoryGuide}>Read the guide</a>
           </div>
         </div>
@@ -652,7 +713,7 @@ const walkthrough = await findArticle(AGENT_WALKTHROUGH_ID);
     color: var(--ink-muted);
   }
 
-  .intelligence {
+  .tiles-and-code {
     display: flex;
     flex-direction: column;
     gap: 32px;
