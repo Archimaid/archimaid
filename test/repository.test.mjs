@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, realpath, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { test } from 'node:test';
 import { loadArchiMateRepository } from 'archimaid/repository';
@@ -345,7 +345,56 @@ test('repository CLI validates usage and resolves missing-view diagnostics again
     assert.equal(result.stdout, '');
     const diagnostic = JSON.parse(result.stderr).diagnostics.at(-1);
     assert.equal(diagnostic.code, 'UNKNOWN_VIEW');
-    assert.equal(diagnostic.file, join(await realpath(directory), 'views/missing.mmd'));
+    assert.equal(diagnostic.file, join(basename(directory), 'views', 'missing.mmd'));
+  });
+});
+
+test('repository commands report paths relative to the working directory in every format', async () => {
+  await fixture(async (directory) => {
+    await writeFile(
+      join(directory, 'model', 'duplicate.mmd'),
+      'archimate-model-beta\nelement applicationComponent crm "CRM"',
+    );
+    const inRepository = (...args) =>
+      spawnSync(process.execPath, [cli, 'repository', ...args], { cwd: directory, encoding: 'utf8' });
+    const duplicate =
+      join('model', 'z-apps.mmd') +
+      ':2:30: ID "crm" is already declared. Related: ' +
+      join('model', 'duplicate.mmd') +
+      ':2:30.';
+
+    const text = inRepository('validate', '.');
+    assert.equal(text.status, 1);
+    assert.equal(text.stderr, duplicate + '\n');
+    assert.ok(
+      text.stdout.split('\n').includes(join('model', 'duplicate.mmd') + ': model syntax and structure checks passed'),
+    );
+
+    const github = inRepository('validate', '.', '--format', 'github');
+    assert.equal(github.status, 1);
+    assert.ok(github.stdout.startsWith('::error file=' + join('model', 'z-apps.mmd') + ',line=2,col=30,'));
+    assert.ok(!github.stdout.includes(await realpath(directory)));
+
+    const json = JSON.parse(inRepository('validate', '.', '--format', 'json').stdout);
+    assert.deepEqual(
+      json.files.map(({ file }) => file),
+      ['a-business.mmd', 'duplicate.mmd', 'nested/relationships.mermaid', 'z-apps.mmd'].map((file) =>
+        join('model', ...file.split('/')),
+      ),
+    );
+    assert.equal(json.diagnostics[0].file, join('model', 'z-apps.mmd'));
+    assert.equal(json.diagnostics[0].related[0].file, join('model', 'duplicate.mmd'));
+
+    const fromParent = spawnSync(
+      process.execPath,
+      [cli, 'repository', 'search', basename(directory), '--format', 'json'],
+      {
+        cwd: join(directory, '..'),
+        encoding: 'utf8',
+      },
+    );
+    assert.equal(fromParent.status, 1);
+    assert.equal(JSON.parse(fromParent.stdout).diagnostics[0].file, join(basename(directory), 'model', 'z-apps.mmd'));
   });
 });
 
