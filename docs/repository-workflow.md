@@ -2,10 +2,10 @@
 
 Archimaid separates canonical model definitions from curated and dynamic views. Model and view semantics are browser-independent; the Node-only repository adapter loads local files. Studio can use the same semantics through its interface.
 
-These features are included in Archimaid 0.3.1. Model and view headers remain experimental during 0.x releases. Install Archimaid in your architecture repository and commit its package manifest and lockfile alongside the model:
+These features are included in Archimaid 0.3.2. Model and view headers remain experimental during 0.x releases. Install Archimaid in your architecture repository and commit its package manifest and lockfile alongside the model:
 
 ```sh
-npm install --save-dev --save-exact archimaid@0.3.1 mermaid@^12.3.0
+npm install --save-dev --save-exact archimaid@0.3.2 mermaid@^12.3.0
 npx --no-install archimaid repository validate . --format github
 ```
 

@@ -2,7 +2,7 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses [semantic versioning](https://semver.org/). During 0.x releases, the beta source syntax remains experimental.
 
-## Unreleased
+## 0.3.2
 
 ### Command line
 
