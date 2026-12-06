@@ -153,7 +153,7 @@ Repeat the compilation command for the application and hosting views, using thei
 
 Keep making changes in `model/` and `views/`. Generated diagrams are build results; regenerate them after changing their sources.
 
-These examples use Archimaid 0.3.1. The model and view headers remain experimental during Archimaid’s 0.x releases. Pin the package version and commit the lockfile so collaborators use the same implementation.
+These examples use Archimaid 0.3.2. The model and view headers remain experimental during Archimaid’s 0.x releases. Pin the package version and commit the lockfile so collaborators use the same implementation.
 
 ## Rename CRM once
 
