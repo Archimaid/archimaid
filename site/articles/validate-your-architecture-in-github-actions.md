@@ -29,10 +29,10 @@ Archimaid’s repository validator checks the shared model and its views togethe
 
 ## Start with a repository that validates locally
 
-This example uses Archimaid 0.3.1 and Node.js 22.12 or later. From a repository with an npm package manifest, install the dependencies:
+This example uses Archimaid 0.3.2 and Node.js 22.12 or later. From a repository with an npm package manifest, install the dependencies:
 
 ```sh
-npm install --save-dev --save-exact archimaid@0.3.1 mermaid@12.3.0
+npm install --save-dev --save-exact archimaid@0.3.2 mermaid@12.3.0
 ```
 
 Commit both `package.json` and `package-lock.json`. The workflow will use `npm ci` to install the locked dependencies.
