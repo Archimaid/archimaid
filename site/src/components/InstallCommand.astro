@@ -1,13 +1,17 @@
 ---
 import { project } from '../lib/project';
 
-const command = `npm install ${project.packageName} mermaid`;
+interface Props {
+  command?: string;
+}
+
+const { command = `npm install ${project.packageName} mermaid` } = Astro.props;
 ---
 
 <div class="install" data-install>
   <span class="prompt" aria-hidden="true">$</span>
   <code>{command}</code>
-  <button type="button" class="copy" data-copy={command} aria-label="Copy install command">
+  <button type="button" class="copy" data-copy={command} aria-label="Copy command">
     <svg
       width="16"
       height="16"
