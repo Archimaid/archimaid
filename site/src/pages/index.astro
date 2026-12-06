@@ -5,16 +5,17 @@ import Features from '../components/Features.astro';
 import Footer from '../components/Footer.astro';
 import Header from '../components/Header.astro';
 import Hero from '../components/Hero.astro';
-import HowItWorks from '../components/HowItWorks.astro';
+import LatestArticles from '../components/LatestArticles.astro';
 import LayerStripe from '../components/LayerStripe.astro';
 import Notation from '../components/Notation.astro';
+import TeamsBand from '../components/TeamsBand.astro';
 import TryIt from '../components/TryIt.astro';
 import Base from '../layouts/Base.astro';
 import { project } from '../lib/project';
 
-const title = `${project.name}: ArchiMate® diagrams as text, rendered by Mermaid`;
+const title = `${project.name}: ArchiMate® architecture as text, from Mermaid diagrams to Git repositories`;
 const description =
-  'Write ArchiMate® 3.2 diagrams in plain text, validate them in CI, and render them wherever Mermaid runs. Open source and MIT-licensed.';
+  'Write ArchiMate® 3.2 diagrams in plain text and render them wherever Mermaid runs, or keep a shared architecture model in Git with views, typed properties and CI validation. Open source and MIT-licensed.';
 
 const site = Astro.site;
 if (!site) throw new Error('Set `site` in astro.config.mjs for canonical URLs and structured data.');
@@ -54,11 +55,12 @@ const structuredData = {
   <Header />
   <main>
     <Hero />
-    <HowItWorks />
     <Features />
     <Connectors />
     <Notation />
     <TryIt />
+    <TeamsBand />
+    <LatestArticles />
     <Community />
   </main>
   <Footer />

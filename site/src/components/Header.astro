@@ -5,6 +5,17 @@ import Logo from './Logo.astro';
 import { formatStars, starCount } from '../lib/stars';
 
 const stars = await starCount();
+
+const links = [
+  { href: '/syntax', label: 'Syntax' },
+  { href: '/architecture', label: 'Architecture' },
+  { href: '/articles', label: 'Articles' },
+  { href: project.reference, label: 'Docs' },
+  { href: project.designer, label: 'Try it' },
+];
+const currentPath = Astro.url.pathname.replace(/\/$/, '');
+const isCurrent = (href: string): boolean =>
+  href.startsWith('/') && (currentPath === href || currentPath.startsWith(`${href}/`));
 ---
 
 <header class="container header">
@@ -16,17 +27,19 @@ const stars = await starCount();
     </span>
   </a>
   <nav aria-label="Main" class="nav">
-    <a href="/#how">How it works</a>
-    <a href="/#syntax">Syntax</a>
-    <a href={project.designer}>Try it now</a>
-    <a href={project.reference}>Reference</a>
-    <a href="/#community">Contribute</a>
-    <a class="button github" href={project.repository}>
-      <GitHubIcon />
-      {stars === null ? 'Star on GitHub' : 'Star'}
-      {stars !== null && <span class="stars" aria-label={`${stars} stars`}>{formatStars(stars)}</span>}
-    </a>
+    {
+      links.map((link) => (
+        <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
+          {link.label}
+        </a>
+      ))
+    }
   </nav>
+  <a class="button github" href={project.repository}>
+    <GitHubIcon />
+    {stars === null ? 'Star on GitHub' : 'Star'}
+    {stars !== null && <span class="stars" aria-label={`${stars} stars`}>{formatStars(stars)}</span>}
+  </a>
 </header>
 
 <style>
@@ -76,11 +89,17 @@ const stars = await starCount();
     font-weight: 500;
   }
 
-  .nav a:not(.button) {
+  .nav a {
     text-decoration: none;
   }
 
-  .nav a:not(.button):hover {
+  .nav a[aria-current='page'] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 6px;
+  }
+
+  .nav a:hover {
     text-decoration: underline;
     text-underline-offset: 4px;
   }
@@ -101,16 +120,22 @@ const stars = await starCount();
 
   @media (max-width: 720px) {
     .header {
-      flex-wrap: nowrap;
       gap: 12px;
+    }
+
+    .nav {
+      order: 3;
+      flex-wrap: nowrap;
+      width: 100%;
+      gap: 22px;
+      padding-bottom: 4px;
+      overflow-x: auto;
+      white-space: nowrap;
+      scrollbar-width: none;
     }
 
     .github {
       padding: 0 14px;
-    }
-
-    .nav a:not(.button) {
-      display: none;
     }
 
     .name {

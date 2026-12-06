@@ -1,0 +1,115 @@
+---
+import { project } from '../lib/project';
+
+const paths = [
+  {
+    layer: 'application',
+    audience: 'For builders',
+    title: 'Prototype and integrate',
+    text: 'Sketch a diagram in text, let AI write it, and render it wherever Mermaid runs. One npm package, no server.',
+    href: project.designer,
+    action: 'Try it in the browser',
+  },
+  {
+    layer: 'strategy',
+    audience: 'For architecture teams',
+    title: 'Run an architecture repository',
+    text: 'Define the enterprise once, reuse it in many views, and validate every change in CI. Git is the repository.',
+    href: '/architecture',
+    action: 'Archimaid for teams',
+  },
+];
+---
+
+<ul class="paths">
+  {
+    paths.map((path) => (
+      <li style={`--tile: var(--${path.layer}); --tile-ink: var(--${path.layer}-ink)`}>
+        <span class="audience">{path.audience}</span>
+        <h2>{path.title}</h2>
+        <p>{path.text}</p>
+        <a href={path.href}>
+          {path.action}
+          <span class="visually-hidden">: {path.title.toLowerCase()}</span>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .paths {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    gap: 32px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    text-align: left;
+  }
+
+  li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 32px;
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    background: var(--tile);
+    box-shadow: 10px 10px 0 var(--ink);
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  li:has(a:hover) {
+    transform: translate(-2px, -2px);
+    box-shadow: 12px 12px 0 var(--ink);
+  }
+
+  .audience {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--tile-ink);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: 28px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    margin: 0 0 8px;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  a {
+    margin-top: auto;
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  /* The whole card is the target; the link text stays the accessible name. */
+  a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 22px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    li {
+      transition: none;
+    }
+
+    li:has(a:hover) {
+      transform: none;
+    }
+  }
+</style>

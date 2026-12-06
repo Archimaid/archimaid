@@ -5,6 +5,7 @@ import { designerLink } from '../lib/designer';
 import CompareSlider from './CompareSlider.astro';
 import FloatingElements from './FloatingElements.astro';
 import InstallCommand from './InstallCommand.astro';
+import PathCards from './PathCards.astro';
 
 const editLink = designerLink(diagramSource, 'design');
 const lineCount = diagramSource.trimEnd().split('\n').length;
@@ -19,12 +20,12 @@ const description =
     <ul class="tags" aria-label="About Archimaid">
       <li>Open source · MIT</li>
       <li style="background: var(--implementation)">Mermaid plugin</li>
-      <li style="background: var(--motivation)">ArchiMate® 3.2</li>
+      <li style="background: var(--motivation)">New in 0.3: repositories</li>
     </ul>
-    <h1>Write the architecture. <mark>Get&nbsp;the&nbsp;diagram.</mark></h1>
+    <h1><span class="first-line">Architecture as&nbsp;text.</span> <mark class="highlight" style="--highlight: var(--business)">From sketch to&nbsp;repository.</mark></h1>
     <p class="lede">
-      Archimaid adds ArchiMate® 3.2 to Mermaid. Describe elements and relationships in plain text, check them in CI,
-      and render them wherever Mermaid runs.
+      Archimaid adds ArchiMate® 3.2 to Mermaid. Sketch a diagram in seconds, or define your enterprise once and reuse
+      it in every view, validated in CI and readable by people and AI.
     </p>
     <div class="actions">
       <a class="button" href={editLink} style="background: var(--application)">
@@ -43,6 +44,10 @@ const description =
       </a>
       <InstallCommand />
     </div>
+  </div>
+
+  <div class="paths">
+    <PathCards />
   </div>
 
   <CompareSlider fileName="order-fulfilment.mmd" source={diagramSource} svg={diagramSvg} description={description} />
@@ -111,28 +116,8 @@ const description =
     text-wrap: balance;
   }
 
-  mark {
-    padding: 0 0.18em;
-    border-radius: 0.18em;
-    background: linear-gradient(var(--business), var(--business)) no-repeat;
-    background-size: 0% 100%;
-    animation: draw-highlight 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s forwards;
-    color: inherit;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
-  }
-
-  @keyframes draw-highlight {
-    to {
-      background-size: 100% 100%;
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    mark {
-      background-size: 100% 100%;
-      animation: none;
-    }
+  .first-line {
+    display: block;
   }
 
   .lede {
@@ -150,6 +135,10 @@ const description =
     justify-content: center;
     align-items: center;
     gap: 14px;
+  }
+
+  .paths {
+    margin: 56px 0 64px;
   }
 
   .hint {

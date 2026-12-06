@@ -1,0 +1,45 @@
+---
+import type { Status } from '../lib/status';
+
+interface Props {
+  status: Status;
+}
+
+const styles: Record<Status, { label: string; layer: string }> = {
+  shipped: { label: 'Shipped', layer: 'technology' },
+  next: { label: 'Next', layer: 'application' },
+  later: { label: 'Later', layer: 'motivation' },
+};
+
+const { status } = Astro.props;
+const { label, layer } = styles[status];
+---
+
+<span class="badge" style={`--fill: var(--${layer}); --stroke: var(--${layer}-stroke); --badge-ink: var(--${layer}-ink)`}>
+  {label}
+</span>
+
+<style>
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border: 1.5px solid var(--stroke);
+    border-radius: 999px;
+    background: var(--fill);
+    color: var(--badge-ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: currentColor;
+  }
+</style>

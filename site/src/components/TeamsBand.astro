@@ -1,0 +1,158 @@
+---
+import { applicationModel, sampleViews } from '../lib/repositorySamples';
+import ElementShape from './ElementShape.astro';
+
+const shared = sampleViews
+  .map((view) => new Set(view.elements.map((element) => element.id)))
+  .reduce((left, right) => new Set([...left].filter((id) => right.has(id))));
+const sharedElement = sampleViews[0]?.elements.find((element) => shared.has(element.id));
+if (!sharedElement) throw new Error('The homepage views must share at least one element to make their point.');
+---
+
+<section class="container section">
+  <div class="band" data-reveal>
+    <div class="copy">
+      <span class="eyebrow">Growing past one diagram?</span>
+      <h2>Model once. View it everywhere.</h2>
+      <p>
+        Define each application, process and owner once in a Git repository. Curated and dynamic views reuse it, CI
+        validates every change, and people and AI read the same model.
+      </p>
+      <a class="button" href="/architecture">Archimaid for architecture teams</a>
+    </div>
+    <div class="views">
+      {
+        sampleViews.map((view) => (
+          <figure class="view">
+            <figcaption>
+              <span>{view.title}</span>
+              <span class="kind">{view.kind}</span>
+            </figcaption>
+            <ul>
+              {view.elements.map((element) => (
+                <li class:list={{ shared: shared.has(element.id) }}>
+                  <ElementShape type={element.type} label={element.name} width={168} height={56} />
+                </li>
+              ))}
+            </ul>
+          </figure>
+        ))
+      }
+      <p class="note">
+        {sharedElement.name} appears in both views and is defined once, in <code>{applicationModel.file}</code>.
+      </p>
+    </div>
+  </div>
+</section>
+
+<style>
+  .band {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    align-items: center;
+    gap: clamp(32px, 6vw, 64px);
+    padding: clamp(28px, 5vw, 64px);
+    border-radius: 28px;
+    background: var(--ink);
+    color: #f3f2ee;
+  }
+
+  .copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .copy .eyebrow {
+    color: var(--strategy);
+  }
+
+  h2 {
+    margin: 0;
+    font-size: clamp(32px, 4.2vw, 52px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .copy p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: #c9c8d4;
+  }
+
+  .copy .button {
+    background: var(--application);
+    border-color: var(--application);
+    box-shadow: 3px 3px 0 var(--strategy);
+  }
+
+  .views {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .view {
+    margin: 0;
+    padding: 20px 24px;
+    border-radius: 16px;
+    background: var(--white);
+    color: var(--ink);
+  }
+
+  figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  .kind {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    line-height: 0;
+    border-radius: 4px;
+  }
+
+  .shared {
+    outline: 3px solid var(--strategy-stroke);
+    outline-offset: 3px;
+  }
+
+  .note {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: #c9c8d4;
+  }
+
+  .note code {
+    color: #f3f2ee;
+    font-size: 14px;
+  }
+
+  @media (max-width: 720px) {
+    li :global(svg) {
+      width: 140px;
+      height: auto;
+    }
+  }
+</style>

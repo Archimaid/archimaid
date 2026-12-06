@@ -1,0 +1,115 @@
+---
+import { NOTATION_WIDTH, type Connector } from '../lib/connectors';
+
+interface Props {
+  connector: Connector;
+  showLongForm?: boolean;
+}
+
+const { connector: card, showLongForm = false } = Astro.props;
+const end = card.endX;
+---
+
+<div class="card">
+  <div class="card-top">
+    <code style={`background: var(--${card.tint === 'composite' ? 'paper' : card.tint})`}>{card.glyph}</code>
+    <span class="name">{card.name}</span>
+  </div>
+  <svg width="100%" height="24" viewBox={`0 0 ${NOTATION_WIDTH} 24`} aria-hidden="true" class="notation">
+    {card.start === 'dot' && <circle cx="10" cy="12" r="5" class="ink-fill" />}
+    {card.start === 'diamond' && <path d="M 4 12 L 14 6 L 24 12 L 14 18 Z" class="ink-fill" />}
+    {card.start === 'hollowDiamond' && <path d="M 4 12 L 14 6 L 24 12 L 14 18 Z" class="ink-line hollow" />}
+    {card.start === 'small' && <path d="M 14 7 L 6 12 L 14 17" class="ink-line" />}
+    <path d={`M ${card.x1} 12 H ${card.x2}`} stroke-dasharray={card.dashArray} class="ink-line" />
+    {card.end === 'open' && <path d={`M ${end - 10} 6 L ${end} 12 L ${end - 10} 18`} class="ink-line" />}
+    {card.end === 'small' && <path d={`M ${end - 8} 7 L ${end} 12 L ${end - 8} 17`} class="ink-line" />}
+    {card.end === 'half' && <path d={`M ${end - 9} 6 L ${end} 12`} class="ink-line" />}
+    {card.end === 'filled' && <path d={`M ${end - 13} 6 L ${end} 12 L ${end - 13} 18 Z`} class="ink-fill" />}
+    {card.end === 'hollow' && <path d={`M ${end - 14} 5 L ${end} 12 L ${end - 14} 19 Z`} class="ink-line hollow" />}
+  </svg>
+  {showLongForm && <code class="long-form">{card.longForm}</code>}
+</div>
+
+<style>
+  .card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    height: 100%;
+    padding: 20px 22px;
+    border: 2px solid var(--ink);
+    border-radius: 16px;
+    background: var(--white);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .card-top code {
+    padding: 2px 10px;
+    border-radius: 8px;
+    font-size: 22px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .name {
+    font-weight: 600;
+    text-align: right;
+  }
+
+  .long-form {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+    overflow-wrap: anywhere;
+  }
+
+  .notation .ink-line {
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .notation .hollow {
+    fill: var(--white);
+  }
+
+  .notation .ink-fill {
+    fill: var(--ink);
+    stroke: var(--ink);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+  }
+
+  :global(.js) [data-reveal] .notation {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  :global(.js) .is-revealed .notation {
+    animation: draw 0.8s ease-out calc(var(--reveal-delay, 0ms) + 250ms) both;
+  }
+
+  @keyframes draw {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) [data-reveal] .notation,
+    :global(.js) .is-revealed .notation {
+      clip-path: none;
+      animation: none;
+    }
+  }
+</style>

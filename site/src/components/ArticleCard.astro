@@ -1,0 +1,132 @@
+---
+import { articleMeta, coverLead, type Article } from '../lib/articles';
+import ElementShape from './ElementShape.astro';
+
+interface Props {
+  article: Article;
+  headingLevel?: 'h2' | 'h3';
+}
+
+const { article, headingLevel: Heading = 'h3' } = Astro.props;
+const cover = coverLead(article);
+---
+
+<article class="card">
+  <div class="cover" style={`background: var(--${cover.layer})`} aria-hidden="true">
+    <ElementShape type={cover.type} label={cover.label} width={168} height={56} />
+  </div>
+  <div class="body">
+    <p class="category" style={`color: var(--${cover.layer}-ink)`}>
+      {article.data.category}{article.data.draft && <span class="draft">Draft</span>}
+    </p>
+    <Heading class="title"><a href={`/articles/${article.id}`}>{article.data.title}</a></Heading>
+    <p class="description">{article.data.description}</p>
+    <p class="meta">{articleMeta(article)}</p>
+  </div>
+</article>
+
+<style>
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    background: var(--white);
+    box-shadow: 5px 5px 0 var(--ink);
+    overflow: hidden;
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease;
+  }
+
+  .card:has(a:hover) {
+    transform: translate(-2px, -2px);
+    box-shadow: 7px 7px 0 var(--ink);
+  }
+
+  .cover {
+    display: grid;
+    place-items: center;
+    height: 168px;
+    border-bottom: 3px solid var(--ink);
+    line-height: 0;
+  }
+
+  .body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+  }
+
+  .category {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .draft {
+    padding: 1px 8px;
+    border: 1.5px dashed var(--ink-muted);
+    border-radius: 999px;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .title {
+    margin: 0;
+    font-size: 20px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  .title a {
+    text-decoration: none;
+  }
+
+  .title a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .title a:focus-visible {
+    outline: none;
+  }
+
+  .card:has(.title a:focus-visible) {
+    outline: 3px solid var(--application-stroke);
+    outline-offset: 3px;
+  }
+
+  .description {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .meta {
+    margin: auto 0 0;
+    padding-top: 8px;
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .card {
+      transition: none;
+    }
+
+    .card:has(a:hover) {
+      transform: none;
+    }
+  }
+</style>
