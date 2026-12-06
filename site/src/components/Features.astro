@@ -4,6 +4,7 @@ import { AGENT_WALKTHROUGH_ID, findArticle } from '../lib/articles';
 import { project } from '../lib/project';
 import CodePanel from './CodePanel.astro';
 import FeatureTiles, { type FeatureTile } from './FeatureTiles.astro';
+import InstallCommand from './InstallCommand.astro';
 
 const walkthrough = await findArticle(AGENT_WALKTHROUGH_ID);
 
@@ -54,7 +55,7 @@ ${fileName}:${error.line + fenceLines}:${error.column}: ${error.message}`;
 
 <section id="how" class="container section" aria-labelledby="builders-heading">
   <div class="section-heading" data-reveal>
-    <span class="eyebrow">For builders</span>
+    <span class="eyebrow">For architects who code</span>
     <h2 id="builders-heading">Write it. Check it. Render it.</h2>
     <p>
       Plain text that lives next to your code, errors that tell you the fix, and diagrams wherever Mermaid runs. Let an
@@ -62,6 +63,7 @@ ${fileName}:${error.line + fenceLines}:${error.column}: ${error.message}`;
     </p>
   </div>
   <div class="body">
+    <div class="install"><InstallCommand /></div>
     <FeatureTiles tiles={tiles} />
     <div class="panels">
       <CodePanel fileName={fileName} source={markdown} language="plain" />
@@ -76,6 +78,11 @@ ${fileName}:${error.line + fenceLines}:${error.column}: ${error.message}`;
     flex-direction: column;
     gap: 40px;
     margin-top: 44px;
+  }
+
+  .install {
+    align-self: flex-start;
+    max-width: 100%;
   }
 
   .panels {

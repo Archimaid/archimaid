@@ -26,6 +26,7 @@ export const project = {
   exampleRepository: `${repository}/tree/main/examples/shared-model`,
   claudePlugin: 'https://github.com/Archimaid/claude-plugin',
   readme: `${repository}#readme`,
+  hostIntegration: `${repository}#host-integration`,
   npm: `https://www.npmjs.com/package/${packageJson.name}`,
   sponsor: packageJson.funding.url,
   designer: 'https://try.archimaid.org',

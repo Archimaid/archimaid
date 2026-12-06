@@ -2,9 +2,9 @@
 import diagramSvg from '../diagrams/order-fulfilment.svg?raw';
 import diagramSource from '../diagrams/order-fulfilment.mmd?raw';
 import { designerLink } from '../lib/designer';
+import { project } from '../lib/project';
 import CompareSlider from './CompareSlider.astro';
 import FloatingElements from './FloatingElements.astro';
-import InstallCommand from './InstallCommand.astro';
 import PathCards from './PathCards.astro';
 
 const editLink = designerLink(diagramSource, 'design');
@@ -19,13 +19,13 @@ const description =
   <div class="intro">
     <ul class="tags" aria-label="About Archimaid">
       <li>Open source · MIT</li>
-      <li style="background: var(--implementation)">Mermaid plugin</li>
+      <li style="background: var(--implementation)">ArchiMate® 3.2</li>
       <li style="background: var(--motivation)">New in 0.3: repositories</li>
     </ul>
     <h1><span class="first-line">Architecture as&nbsp;text.</span> <mark class="highlight" style="--highlight: var(--business)">From sketch to&nbsp;repository.</mark></h1>
     <p class="lede">
-      Archimaid adds ArchiMate® 3.2 to Mermaid. Sketch a diagram in seconds, or define your enterprise once and reuse
-      it in every view, validated in CI and readable by people and AI.
+      Draw ArchiMate® 3.2 diagrams in your browser, or ask an AI assistant to draft them. When one diagram becomes many,
+      keep the model in Git, checked on every change and readable by people and AI.
     </p>
     <div class="actions">
       <a class="button" href={editLink} style="background: var(--application)">
@@ -42,12 +42,14 @@ const description =
           aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg
         >
       </a>
-      <InstallCommand />
     </div>
   </div>
 
   <div class="paths">
     <PathCards />
+    <p class="integrate">
+      <a href={project.hostIntegration}>Building Archimaid into your product? Parser, renderer and Mermaid plugin docs</a>
+    </p>
   </div>
 
   <CompareSlider fileName="order-fulfilment.mmd" source={diagramSource} svg={diagramSvg} description={description} />
@@ -139,6 +141,16 @@ const description =
 
   .paths {
     margin: 56px 0 64px;
+  }
+
+  .integrate {
+    margin: 32px 0 0;
+    text-align: center;
+  }
+
+  .integrate a {
+    font-weight: 600;
+    text-underline-offset: 4px;
   }
 
   .hint {
