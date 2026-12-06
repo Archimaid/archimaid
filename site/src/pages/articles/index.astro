@@ -1,0 +1,294 @@
+---
+import ArticleCard from '../../components/ArticleCard.astro';
+import ElementShape from '../../components/ElementShape.astro';
+import Footer from '../../components/Footer.astro';
+import Header from '../../components/Header.astro';
+import LayerStripe from '../../components/LayerStripe.astro';
+import Base from '../../layouts/Base.astro';
+import { articleMeta, coverLead, listArticles } from '../../lib/articles';
+import { project } from '../../lib/project';
+
+const articles = await listArticles();
+const [featured, ...rest] = articles;
+const categories = [...new Set(rest.map((article) => article.data.category))];
+const featuredCover = featured ? coverLead(featured) : undefined;
+
+const title = `Articles · ${project.name}`;
+const description =
+  'Essays, how-tos and guides on keeping enterprise architecture in Git, validating it in CI, and making it useful to people and AI.';
+---
+
+<Base title={title} description={description}>
+  <LayerStripe />
+  <Header />
+  <main>
+    <section class="container intro">
+      <h1>Notes on architecture as code.</h1>
+      <p class="lede">{description}</p>
+    </section>
+
+    {
+      featured && featuredCover ? (
+        <section class="container" aria-label="Featured article">
+          <article class="featured" data-reveal>
+            <div class="cover" style={`background: var(--${featuredCover.layer})`} aria-hidden="true">
+              <ElementShape type={featuredCover.type} label={featuredCover.label} width={196} height={64} />
+            </div>
+            <div class="featured-body">
+              <p class="category" style={`color: var(--${featuredCover.layer}-ink)`}>
+                {featured.data.category}
+                {featured.data.draft && <span class="draft">Draft</span>}
+              </p>
+              <h2>
+                <a href={`/articles/${featured.id}`}>{featured.data.title}</a>
+              </h2>
+              <p class="featured-description">{featured.data.description}</p>
+              <p class="meta">{articleMeta(featured)}</p>
+            </div>
+          </article>
+        </section>
+      ) : (
+        <section class="container empty">
+          <p>
+            The first articles are being written. Until then, the <a href={project.repositoryGuide}>repository guide</a>{' '}
+            and the <a href="/syntax">syntax tour</a> are the best places to start.
+          </p>
+        </section>
+      )
+    }
+
+    {
+      rest.length > 0 && (
+        <section class="container section latest" aria-labelledby="latest-heading">
+          <div class="latest-heading">
+            <h2 id="latest-heading">Latest</h2>
+            {categories.length > 1 && (
+              <div class="filters" role="group" aria-label="Show articles by category" data-filters hidden>
+                <button type="button" aria-pressed="true" data-category="">
+                  All
+                </button>
+                {categories.map((category) => (
+                  <button type="button" aria-pressed="false" data-category={category}>
+                    {category}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <ul class="cards">
+            {rest.map((article, index) => (
+              <li data-category={article.data.category} data-reveal style={`--reveal-delay: ${(index % 3) * 90}ms`}>
+                <ArticleCard article={article} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )
+    }
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  // Without JavaScript every article stays listed and the filter buttons stay hidden.
+  const filters = document.querySelector<HTMLElement>('[data-filters]');
+  if (filters) {
+    const buttons = [...filters.querySelectorAll<HTMLButtonElement>('button[data-category]')];
+    const items = [...document.querySelectorAll<HTMLElement>('.cards > li[data-category]')];
+    filters.hidden = false;
+    for (const button of buttons) {
+      button.addEventListener('click', () => {
+        const category = button.dataset.category ?? '';
+        for (const other of buttons) other.setAttribute('aria-pressed', String(other === button));
+        for (const item of items) item.hidden = category !== '' && item.dataset.category !== category;
+      });
+    }
+  }
+</script>
+
+<style>
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 64px;
+    padding-bottom: 48px;
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+  }
+
+  .lede {
+    max-width: 720px;
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+  }
+
+  .featured {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    border: 3px solid var(--ink);
+    border-radius: 22px;
+    background: var(--white);
+    box-shadow: 10px 10px 0 var(--ink);
+    overflow: hidden;
+    transition:
+      transform 0.15s ease,
+      box-shadow 0.15s ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .featured {
+      transition: none;
+    }
+
+    .featured:has(a:hover) {
+      transform: none;
+    }
+  }
+
+  .cover {
+    display: grid;
+    place-items: center;
+    min-height: 280px;
+    line-height: 0;
+  }
+
+  .featured-body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: clamp(28px, 5vw, 56px);
+  }
+
+  .category {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .draft {
+    padding: 1px 8px;
+    border: 1.5px dashed var(--ink-muted);
+    border-radius: 999px;
+    color: var(--ink-muted);
+    font-weight: 400;
+  }
+
+  .featured h2 {
+    margin: 0;
+    font-size: clamp(28px, 3.4vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .featured h2 a {
+    text-decoration: none;
+  }
+
+  .featured h2 a::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .featured:has(a:hover) {
+    transform: translate(-2px, -2px);
+    box-shadow: 12px 12px 0 var(--ink);
+  }
+
+  .featured h2 a:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .featured-description {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .meta {
+    margin: 0;
+    font-size: 14px;
+    color: var(--ink-faint);
+  }
+
+  .empty p {
+    max-width: 640px;
+    margin: 0;
+    padding: 28px;
+    border: 2px dashed var(--ink-muted);
+    border-radius: 16px;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .latest-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .latest-heading h2 {
+    margin: 0;
+    font-size: clamp(28px, 3.4vw, 40px);
+    letter-spacing: -0.02em;
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filters[hidden] {
+    display: none;
+  }
+
+  .filters button {
+    min-height: 40px;
+    padding: 0 16px;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .filters button[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr));
+    gap: 32px;
+    margin: 32px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .cards li[hidden] {
+    display: none;
+  }
+</style>

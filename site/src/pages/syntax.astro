@@ -1,0 +1,508 @@
+---
+import { elementTypes, getElementType, type ElementType } from 'archimaid/language';
+import CodePanel from '../components/CodePanel.astro';
+import ConnectorCard from '../components/ConnectorCard.astro';
+import ElementShape from '../components/ElementShape.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import InstallCommand from '../components/InstallCommand.astro';
+import LayerStripe from '../components/LayerStripe.astro';
+import Base from '../layouts/Base.astro';
+import { allConnectors } from '../lib/connectors';
+import { elementNotation } from '../lib/notation';
+import { project } from '../lib/project';
+import { applicationModel, dynamicView, manifest } from '../lib/repositorySamples';
+import { anatomy, customLayout, nesting, notes } from '../lib/syntaxSamples';
+
+type Category = NonNullable<ReturnType<typeof getElementType>>['category'];
+
+const categoryNames: Record<Category, string> = {
+  strategy: 'Strategy',
+  business: 'Business',
+  application: 'Application',
+  technology: 'Technology',
+  physical: 'Physical',
+  implementationAndMigration: 'Implementation & Migration',
+  motivation: 'Motivation',
+  composite: 'Composite',
+};
+
+const types = Object.keys(elementTypes) as ElementType[];
+const layers = (Object.keys(categoryNames) as Category[]).map((category) => {
+  const members = types.filter((type) => getElementType(type)?.category === category);
+  return { name: categoryNames[category], members };
+});
+const listed = layers.reduce((total, layer) => total + layer.members.length, 0);
+if (listed !== types.length) throw new Error(`The syntax page lists ${listed} of ${types.length} element types.`);
+
+const anatomySteps = [
+  ['Header', 'archimate-beta starts a diagram. Repository files use archimate-model-beta and archimate-view-beta.'],
+  ['Layout', 'Optional. auto is the default; framework and custom are the alternatives.'],
+  ['Elements', 'element, a type keyword, an ID and a label. Relationships refer to the ID.'],
+  ['Relationships', 'A connector between two IDs, or the long form with its own ID.'],
+] as const;
+
+const title = `${project.name} syntax: every ArchiMate® element and connector at a glance`;
+const description = `A visual tour of the ${project.name} language: ${types.length} ArchiMate® 3.2 element types, ${allConnectors.length} relationship connectors with their long forms, nesting, notes, layouts and repository files.`;
+---
+
+<Base title={title} description={description}>
+  <LayerStripe />
+  <Header />
+  <main>
+    <section class="container hero">
+      <ul class="tags" aria-label="About this page">
+        <li>Syntax tour</li>
+        <li style="background: var(--motivation)">ArchiMate® 3.2</li>
+        <li style="background: var(--application)">{types.length} elements, {allConnectors.length} connectors</li>
+      </ul>
+      <h1>Plain text that reads <mark class="highlight" style="--highlight: var(--application)">like the diagram.</mark></h1>
+      <p class="lede">
+        Start with a header, declare elements, connect them. Add nesting, notes and layout when you need them. The full
+        reference has every detail.
+      </p>
+      <div class="actions">
+        <a class="button accent" href={project.designer}>Try it in the designer</a>
+        <a class="button" href={project.reference}>Full reference</a>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="anatomy-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Anatomy</span>
+        <h2 id="anatomy-heading">Four parts, in order.</h2>
+        <p>Every diagram follows the same shape. Only the header and at least one element are required.</p>
+      </div>
+      <div class="two-columns">
+        <CodePanel fileName="online-ordering.mmd" source={anatomy} />
+        <ol class="steps">
+          {
+            anatomySteps.map(([step, text], index) => (
+              <li data-reveal style={`--reveal-delay: ${index * 80}ms`}>
+                <strong>{step}</strong>
+                <span>{text}</span>
+              </li>
+            ))
+          }
+        </ol>
+      </div>
+    </section>
+
+    <section id="elements" class="container section" aria-labelledby="elements-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Elements</span>
+        <h2 id="elements-heading">All {types.length} element types.</h2>
+        <p>
+          Write the keyword after <code>element</code>. Colours follow the ArchiMate® layers, so the notation reads the way
+          your team expects.
+        </p>
+      </div>
+      <div class="layers">
+        {
+          layers.map((layer) => (
+            <section class="layer" aria-label={layer.name} data-reveal>
+              <div class="layer-label">
+                <h3>{layer.name}</h3>
+                <span>
+                  {layer.members.length} {layer.members.length === 1 ? 'type' : 'types'}
+                </span>
+              </div>
+              <ul>
+                {layer.members.map((type) => (
+                  <li>
+                    <ElementShape type={type} label={elementNotation(type).name} width={196} height={56} />
+                    <code>{type}</code>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))
+        }
+      </div>
+    </section>
+
+    <section id="relationships" class="container section" aria-labelledby="relationships-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Relationships</span>
+        <h2 id="relationships-heading">All {allConnectors.length} connectors, short and long.</h2>
+        <p>
+          Write a connector between two IDs. The long form gives the relationship its own ID, so you can attach properties
+          or name it in a view. The left endpoint is always the source.
+        </p>
+      </div>
+      <ul class="connectors">
+        {
+          allConnectors.map((card, index) => (
+            <li data-reveal style={`--reveal-delay: ${(index % 4) * 70}ms`}>
+              <ConnectorCard connector={card} showLongForm />
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="container section" aria-labelledby="structure-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Structure</span>
+        <h2 id="structure-heading">Nesting, notes and layout.</h2>
+        <p>Group elements inside each other, annotate the diagram, and choose how it is laid out.</p>
+      </div>
+      <div class="three-columns">
+        <div class="column">
+          <h3>Nesting</h3>
+          <p>Put elements inside a parent block, and make the containment explicit with a relationship.</p>
+          <CodePanel fileName="nesting.mmd" source={nesting} />
+        </div>
+        <div class="column">
+          <h3>Notes</h3>
+          <p>Attach a note to an element with <code>on</code>, or connect a free note with an association.</p>
+          <CodePanel fileName="notes.mmd" source={notes} />
+        </div>
+        <div class="column">
+          <h3>Layout</h3>
+          <p>
+            <code>auto</code> is the default. <code>framework</code> uses layer rows and aspect columns; <code>custom</code>
+            pins positions on a grid.
+          </p>
+          <CodePanel fileName={customLayout.file} source={customLayout.excerpt} />
+        </div>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="repository-heading">
+      <div class="heading-row">
+        <div class="section-heading" data-reveal>
+          <span class="eyebrow">Repositories</span>
+          <h2 id="repository-heading">The same language, across many files.</h2>
+          <p>
+            Model files define elements once. View files select what each audience sees. A manifest ties them together.
+          </p>
+        </div>
+        <a class="more" href="/architecture">Archimaid for architecture teams</a>
+      </div>
+      <div class="three-columns">
+        <CodePanel fileName={manifest.file} source={manifest.source} language="plain" />
+        <CodePanel fileName={applicationModel.file} source={applicationModel.source} />
+        <CodePanel fileName={dynamicView.file} source={dynamicView.source} />
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="ai-heading">
+      <div class="ai">
+        <div class="ai-copy">
+          <span class="eyebrow">Let AI write it</span>
+          <h2 id="ai-heading">Teach your assistant the syntax.</h2>
+          <p>
+            The archimaid-syntax skill ships with the npm package and the Claude plugin. An assistant reads it, writes valid
+            text, and runs <code>archimaid validate</code> on its own work.
+          </p>
+          <a class="button" href={project.claudePlugin}>Get the Claude plugin</a>
+        </div>
+        <CodePanel
+          fileName="installed with the package"
+          source={`node_modules/${project.packageName}/skills/\n  archimaid-syntax/SKILL.md\n  archimaid-repository/SKILL.md`}
+          language="plain"
+        />
+      </div>
+    </section>
+
+    <section class="container section">
+      <div class="band">
+        <div>
+          <h2>Draw one now. Install nothing.</h2>
+          <p>Everything on this page works in the browser designer, or in any page that runs Mermaid.</p>
+        </div>
+        <div class="band-actions">
+          <InstallCommand />
+          <a class="button accent" href={project.designer}>Open the designer</a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding-top: 56px;
+    text-align: center;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tags li {
+    padding: 6px 12px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-width: 680px;
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .accent {
+    background: var(--application);
+  }
+
+  .section-heading code,
+  .column code,
+  .ai-copy code {
+    font-size: 0.9em;
+  }
+
+  .two-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+    gap: 32px;
+    margin-top: 44px;
+  }
+
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .steps li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: 3px 3px 0 var(--ink);
+    counter-increment: step;
+  }
+
+  .steps li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+
+  .steps strong {
+    font-size: 20px;
+  }
+
+  .steps span {
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .layers {
+    margin-top: 44px;
+  }
+
+  .layer {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 32px;
+    padding: 24px 0;
+    border-top: 2px solid var(--ink);
+  }
+
+  .layer-label h3 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .layer-label span {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+
+  .layer ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(196px, 1fr));
+    gap: 16px 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .layer li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .layer li :global(svg) {
+    width: 100%;
+    max-width: 196px;
+    height: auto;
+  }
+
+  .layer li code {
+    font-size: 12px;
+    color: var(--ink-muted);
+  }
+
+  .connectors {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+    gap: 16px;
+    margin: 44px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .three-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 24px;
+    margin-top: 44px;
+  }
+
+  .column {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .column h3 {
+    margin: 0;
+    font-size: 20px;
+  }
+
+  .column p {
+    margin: 0 0 6px;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .column :global(.panel) {
+    flex: 1;
+  }
+
+  .heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .more {
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  .ai {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
+    align-items: center;
+    gap: 32px;
+    padding: clamp(24px, 4vw, 40px);
+    border-radius: 22px;
+    background: var(--application);
+  }
+
+  .ai-copy {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .ai-copy .eyebrow {
+    color: var(--application-ink);
+  }
+
+  .ai-copy h2 {
+    margin: 0;
+    font-size: clamp(28px, 3.4vw, 40px);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+
+  .ai-copy p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+  }
+
+  .band {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    padding: clamp(28px, 4vw, 48px);
+    border-radius: 28px;
+    background: var(--ink);
+    color: #f3f2ee;
+  }
+
+  .band h2 {
+    margin: 0;
+    font-size: clamp(26px, 3vw, 32px);
+    letter-spacing: -0.02em;
+  }
+
+  .band p {
+    margin: 8px 0 0;
+    color: #c9c8d4;
+  }
+
+  .band-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+  }
+
+  @media (max-width: 720px) {
+    .layer {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 16px;
+    }
+
+    .layer ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+</style>

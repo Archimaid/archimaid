@@ -20,7 +20,13 @@ export interface Token {
 
 const statementKeywords = new Set([
   'archimate-beta',
+  'archimate-model-beta',
+  'archimate-view-beta',
   'layout',
+  'property',
+  'include',
+  'exclude',
+  'positions',
   'element',
   'relationship',
   'nest',

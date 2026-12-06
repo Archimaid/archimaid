@@ -208,6 +208,31 @@ button:focus-visible {
   font-weight: 600;
 }
 
+/* A hero highlight that paints itself in behind the words, once, after the page loads. */
+.highlight {
+  padding: 0 0.18em;
+  border-radius: 0.18em;
+  background: linear-gradient(var(--highlight), var(--highlight)) no-repeat;
+  background-size: 0% 100%;
+  animation: draw-highlight 0.9s cubic-bezier(0.65, 0, 0.35, 1) 0.35s forwards;
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+@keyframes draw-highlight {
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .highlight {
+    background-size: 100% 100%;
+    animation: none;
+  }
+}
+
 .js [data-reveal] {
   opacity: 0;
 }

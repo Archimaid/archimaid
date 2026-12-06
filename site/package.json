@@ -10,7 +10,8 @@
     "build": "astro check && astro build",
     "preview": "astro preview",
     "render:diagrams": "node scripts/render-diagrams.mjs",
-    "render:brand": "node scripts/render-brand.mjs"
+    "render:brand": "node scripts/render-brand.mjs",
+    "render:share": "node scripts/render-share-images.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.7.6",
@@ -21,6 +22,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "0.9.12",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "yaml": "2.9.1"
   }
 }

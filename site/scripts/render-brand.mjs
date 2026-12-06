@@ -3,47 +3,17 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { fonts, mark, screenshot, siteRoot, token } from './brand.mjs';
 
-const siteRoot = new URL('../', import.meta.url);
 const publicDirectory = new URL('public/', siteRoot);
 const brandDirectory = new URL('brand/', siteRoot);
 
-const colours = {
-  ink: '#17171c',
-  paper: '#fbfaf6',
-  business: '#faf087',
-  application: '#b8e7fc',
-  technology: '#d6f8b8',
-  implementation: '#ffe0e0',
-  motivation: '#d9cfff',
-  strategy: '#f5deaa',
-};
-
-function mark(strokeWidth) {
-  const bars = [
-    [34, 14, colours.business],
-    [23, 47, colours.application],
-    [12, 80, colours.technology],
-  ];
-  const rects = bars
-    .map(
-      ([x, y, fill]) =>
-        `<rect x="${x}" y="${y}" width="74" height="26" rx="9" fill="${fill}" stroke="${colours.ink}" stroke-width="${strokeWidth}"/>`,
-    )
-    .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${rects}</svg>`;
-}
-
-function fontFace(family, file, weight) {
-  const data = readFileSync(new URL(`node_modules/${file}`, siteRoot)).toString('base64');
-  return `@font-face{font-family:'${family}';src:url(data:font/woff2;base64,${data}) format('woff2');font-weight:${weight};}`;
-}
-
-const fonts = [
-  fontFace('Space Grotesk', '@fontsource-variable/space-grotesk/files/space-grotesk-latin-wght-normal.woff2', '300 700'),
-  fontFace('JetBrains Mono', '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2', 400),
-  fontFace('JetBrains Mono', '@fontsource/jetbrains-mono/files/jetbrains-mono-latin-600-normal.woff2', 600),
-].join('');
+const colours = Object.fromEntries(
+  ['ink', 'paper', 'business', 'application', 'technology', 'implementation', 'motivation', 'strategy'].map((name) => [
+    name,
+    token(name),
+  ]),
+);
 
 function iconPage(size, { background, markScale, strokeWidth }) {
   const markSize = Math.round(size * markScale);
@@ -121,12 +91,7 @@ const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ deviceScaleFactor: 1 });
 
-  async function render(html, width, height, { transparent = false } = {}) {
-    await page.setViewportSize({ width, height });
-    await page.setContent(html, { waitUntil: 'load' });
-    await page.evaluate(() => document.fonts.ready);
-    return page.screenshot({ type: 'png', omitBackground: transparent });
-  }
+  const render = (html, width, height, options) => screenshot(page, html, width, height, options);
 
   const transparentIcon = (size, strokeWidth) =>
     render(iconPage(size, { background: 'transparent', markScale: 1, strokeWidth }), size, size, { transparent: true });

@@ -1,0 +1,82 @@
+---
+export interface FeatureTile {
+  readonly label: string;
+  readonly layer: string;
+  readonly title: string;
+  readonly text: string;
+  readonly link?: { readonly href: string; readonly label: string };
+}
+
+interface Props {
+  tiles: readonly FeatureTile[];
+}
+
+const { tiles } = Astro.props;
+---
+
+<ul class="tiles">
+  {
+    tiles.map((tile, index) => (
+      <li
+        data-reveal
+        style={`--reveal-delay: ${index * 90}ms; --tile: var(--${tile.layer}); --tile-ink: var(--${tile.layer}-ink)`}
+      >
+        <span class="label">{tile.label}</span>
+        <h3>{tile.title}</h3>
+        <p>{tile.text}</p>
+        {tile.link && <a href={tile.link.href}>{tile.link.label}</a>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    border-radius: 16px;
+    background: var(--tile);
+    color: var(--tile-ink);
+  }
+
+  .label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: color-mix(in oklab, var(--tile-ink), black 25%);
+  }
+
+  a {
+    margin-top: auto;
+    padding-top: 4px;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+
+  p {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+</style>

@@ -1,0 +1,816 @@
+---
+import ArticleCard from '../components/ArticleCard.astro';
+import CodePanel from '../components/CodePanel.astro';
+import ElementShape from '../components/ElementShape.astro';
+import FeatureTiles from '../components/FeatureTiles.astro';
+import Footer from '../components/Footer.astro';
+import Header from '../components/Header.astro';
+import InstallCommand from '../components/InstallCommand.astro';
+import LayerStripe from '../components/LayerStripe.astro';
+import StatusBadge from '../components/StatusBadge.astro';
+import Base from '../layouts/Base.astro';
+import { AGENT_WALKTHROUGH_ID, findArticle, listArticles } from '../lib/articles';
+import { ciWorkflow } from '../lib/docSnippets';
+import { project } from '../lib/project';
+import type { Status } from '../lib/status';
+import {
+  applicationModel,
+  assistantExample,
+  ciAnnotation,
+  dynamicView,
+  sampleViews,
+} from '../lib/repositorySamples';
+
+const title = `${project.name} for architecture teams: a lightweight EA repository in Git`;
+const description =
+  'Keep enterprise architecture as plain-text ArchiMate® models in Git. Define elements once, build curated and dynamic views, validate every change in CI, and give people and AI the same context.';
+
+const comparison = [
+  ['Source of truth', 'A proprietary database inside the tool', 'Plain-text files in your Git repository'],
+  ['How changes happen', 'Edits in the tool, often by a few licensed architects', 'Branches and pull requests, reviewed like code'],
+  ['Quality checks', 'Manual review and periodic clean-ups', 'Validated in CI: identities, references and required properties'],
+  ['Access for AI and tools', 'Exports or a vendor API', 'Readable files, a CLI with JSON output, and TypeScript APIs'],
+  ['What you run', 'A server, licences and seats', 'An npm package and the Git host you already use'],
+  ['Who contributes', 'Architects with a seat', 'Anyone who can open a pull request'],
+] as const;
+
+const workflow = [
+  ['Issue', 'A project needs a new service, or plans to retire an old one.'],
+  ['Branch', 'Edit the model next to the code that needs the change.'],
+  ['Pull request', 'Explain the purpose. CODEOWNERS requests the right reviewers.'],
+  ['Validate', 'CI checks references, identities and required properties.'],
+  ['Review', 'Architects and domain experts judge meaning and tradeoffs.'],
+  ['Merge', 'Views and diagrams rebuild from the accepted model.'],
+] as const;
+
+const intelligence = [
+  {
+    label: 'Typed properties',
+    layer: 'strategy',
+    title: 'Owners, lifecycle, cost',
+    text: 'A schema in archimaid.json makes keys required, typed or limited to allowed values.',
+  },
+  {
+    label: 'Search and query',
+    layer: 'application',
+    title: 'Find what matters',
+    text: 'Filter by type, layer, text or property. Dynamic views use the same query language.',
+  },
+  {
+    label: 'Dependencies and impact',
+    layer: 'technology',
+    title: 'Follow the relationships',
+    text: 'Trace declared dependencies and see which curated and dynamic views a change affects.',
+  },
+] as const;
+
+const aiPoints: readonly { status: Status; title: string; text: string }[] = [
+  {
+    status: 'shipped',
+    title: 'A repository skill for agents',
+    text: 'The archimaid-repository skill teaches an assistant to reuse IDs, follow lifecycle conventions and run validation before it proposes a change.',
+  },
+  {
+    status: 'shipped',
+    title: 'Plain files, a CLI and JSON',
+    text: 'Any agent that can read files and run commands can inspect the model today.',
+  },
+  {
+    status: 'later',
+    title: 'MCP tools',
+    text: 'Read-only tools such as search_elements and get_affected_views, with validated proposals that people approve.',
+  },
+];
+
+const roadmap: readonly { status: Status; phase: string; title: string; text: string }[] = [
+  {
+    status: 'shipped',
+    phase: 'Phase 01',
+    title: 'Shared model and curated views',
+    text: 'Manifest, cross-file models, stable IDs, reusable views and repository validation.',
+  },
+  {
+    status: 'shipped',
+    phase: 'Phase 02',
+    title: 'Properties, search and impact',
+    text: 'Typed property schemas, queries, dynamic views, dependency and impact analysis.',
+  },
+  {
+    status: 'next',
+    phase: 'Phase 03',
+    title: 'Semantic diffs and policies',
+    text: 'See added, changed and removed concepts, and the views they affect, in the pull request.',
+  },
+  {
+    status: 'later',
+    phase: 'Phase 04',
+    title: 'Portal and graphical editing',
+    text: 'Browse the repository in Studio. Graphical edits become reviewed text changes.',
+  },
+  {
+    status: 'later',
+    phase: 'Phase 05',
+    title: 'MCP, federation and architecture states',
+    text: 'Agent tools, several repositories, and baseline, transition and target architectures.',
+  },
+];
+
+const queryCommands = `$ npx archimaid repository query . "type = applicationComponent and property.lifecycle = 'retiring'"
+$ npx archimaid repository impact . crm --direction both --depth 2 --format json`;
+
+const essay = (await listArticles()).find((article) => article.data.category === 'Perspective');
+const walkthrough = await findArticle(AGENT_WALKTHROUGH_ID);
+---
+
+<Base title={title} description={description}>
+  <LayerStripe />
+  <Header />
+  <main>
+    <section class="container hero">
+      <ul class="tags" aria-label="About this page">
+        <li>For architecture teams</li>
+        <li style="background: var(--technology)">Git-native</li>
+        <li style="background: var(--motivation)">Repository syntax: beta</li>
+      </ul>
+      <h1>A lightweight EA repository <mark class="highlight" style="--highlight: var(--strategy)">that lives in&nbsp;Git.</mark></h1>
+      <p class="lede">
+        Keep your enterprise architecture as plain-text models next to the systems they describe. Define each element
+        once, build curated and dynamic views, validate every change in CI, and give people and AI the same context.
+      </p>
+      <div class="actions">
+        <a class="button accent" href={project.repositoryGuide}>Read the repository guide</a>
+        <a class="button" href={project.exampleRepository}>Browse the example repository</a>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="comparison-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Why it is different</span>
+        <h2 id="comparison-heading">Not another EA suite.</h2>
+        <p>
+          Archimaid is an open language, model and CLI. Your Git host does the collaboration; Archimaid makes the changes
+          meaningful.
+        </p>
+      </div>
+      <div class="table-frame" data-reveal>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Aspect</th>
+              <th scope="col">Traditional EA suite</th>
+              <th scope="col">Archimaid</th>
+            </tr>
+          </thead>
+          <tbody>
+            {
+              comparison.map(([aspect, traditional, archimaid]) => (
+                <tr>
+                  <th scope="row">{aspect}</th>
+                  <td data-label="Traditional EA suite">{traditional}</td>
+                  <td data-label="Archimaid">{archimaid}</td>
+                </tr>
+              ))
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="model-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Model once, view many</span>
+        <h2 id="model-heading">One element. Every view that needs it.</h2>
+        <p>
+          Elements and relationships live in model files with stable IDs. Views select what an audience needs. Rename CRM
+          once and every view follows.
+        </p>
+      </div>
+      <div class="two-columns">
+        <div class="stack">
+          <CodePanel fileName={applicationModel.file} source={applicationModel.source} />
+          <CodePanel fileName={dynamicView.file} source={dynamicView.source} />
+        </div>
+        <div class="stack">
+          {
+            sampleViews.map((view, index) => (
+              <figure class="view-card" data-reveal style={`--reveal-delay: ${index * 120}ms`}>
+                <figcaption>
+                  <span>{view.title}</span>
+                  <span class="kind">{view.kind}</span>
+                </figcaption>
+                <ul>
+                  {view.elements.map((element) => (
+                    <li>
+                      <ElementShape type={element.type} label={element.name} width={168} height={56} />
+                    </li>
+                  ))}
+                </ul>
+              </figure>
+            ))
+          }
+          <aside class="callout">
+            <strong>Defined once</strong>
+            <p>
+              CRM appears in both views but is declared in one file. Its owner, lifecycle and domain travel with it, and
+              the dynamic view picks up any new application in the Customer Management domain.
+            </p>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="ci-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Git and CI</span>
+        <h2 id="ci-heading">Architecture changes like code.</h2>
+        <p>
+          Propose a change on a branch, explain it in a pull request, let CI check it, and merge what reviewers accept.
+          Archimaid supplies the checks; your Git host supplies review, CODEOWNERS and protected branches.
+        </p>
+      </div>
+      <ol class="workflow">
+        {
+          workflow.map(([step, text], index) => (
+            <li data-reveal style={`--reveal-delay: ${index * 80}ms`}>
+              <strong>{step}</strong>
+              <span>{text}</span>
+            </li>
+          ))
+        }
+      </ol>
+      <div class="two-columns">
+        <CodePanel fileName=".github/workflows/architecture.yml" source={ciWorkflow} language="plain" />
+        <figure class="annotation" data-reveal style="--reveal-delay: 120ms">
+          <figcaption><span class="fail" aria-hidden="true"></span>Architecture / validate failed</figcaption>
+          <div class="annotation-body">
+            <pre class="code-block"><code>{ciAnnotation.file}
+{ciAnnotation.line}  {ciAnnotation.sourceLine}</code></pre>
+            <div class="error">
+              <strong>Error on line {ciAnnotation.line}, column {ciAnnotation.column}</strong>
+              <p>{ciAnnotation.message}</p>
+            </div>
+            <p class="caption">
+              What <code>--format github</code> reports when a pull request adds an application without the owner the
+              schema requires.
+            </p>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="intelligence-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Repository intelligence</span>
+        <h2 id="intelligence-heading">A model you can query.</h2>
+        <p>
+          Typed properties turn the model into a catalogue. Search, queries and impact analysis answer the questions a
+          diagram cannot.
+        </p>
+      </div>
+      <div class="intelligence">
+        <FeatureTiles tiles={intelligence} />
+        <CodePanel fileName="terminal" source={queryCommands} language="plain" />
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="ai-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">People and AI</span>
+        <h2 id="ai-heading">Context an assistant can check.</h2>
+        <p>
+          Explicit IDs, typed properties and declared relationships give AI something to cite. Its answers point at
+          elements and files a person can verify.
+        </p>
+      </div>
+      <div class="two-columns">
+        <div class="stack">
+          <ul class="points">
+            {
+              aiPoints.map((point, index) => (
+                <li data-reveal style={`--reveal-delay: ${index * 90}ms`}>
+                  <StatusBadge status={point.status} />
+                  <div>
+                    <h3>{point.title}</h3>
+                    <p>{point.text}</p>
+                  </div>
+                </li>
+              ))
+            }
+          </ul>
+          <aside class="callout">
+            <strong>What this does not prove</strong>
+            <p>
+              Impact analysis follows declared relationships. A dependency nobody recorded will not appear, so treat the
+              paths as evidence for investigation.
+            </p>
+          </aside>
+          {
+            walkthrough && (
+              <a class="walkthrough" href={`/articles/${walkthrough.id}`}>
+                Walk through a session: {walkthrough.data.title}
+              </a>
+            )
+          }
+        </div>
+        <CodePanel fileName="assistant session, illustrative" source={assistantExample} language="plain" />
+      </div>
+    </section>
+
+    <section class="container section" aria-labelledby="roadmap-heading">
+      <div class="section-heading" data-reveal>
+        <span class="eyebrow">Roadmap</span>
+        <h2 id="roadmap-heading">What ships today, and what comes next.</h2>
+        <p>
+          Phases 01 and 02 are released. Everything else is planned and labelled that way. The <a href={project.roadmap}
+            >roadmap</a
+          > has the details.
+        </p>
+      </div>
+      <ul class="roadmap">
+        {
+          roadmap.map((item, index) => (
+            <li data-reveal style={`--reveal-delay: ${(index % 2) * 90}ms`}>
+              <StatusBadge status={item.status} />
+              <div>
+                <span class="phase">{item.phase}</span>
+                <h3>{item.title}</h3>
+                <p>{item.text}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <section class="container section">
+      <div class:list={['closing', { 'with-essay': essay }]}>
+        {essay && <ArticleCard article={essay} headingLevel="h2" />}
+        <div class="start">
+          <span class="eyebrow">Start small</span>
+          <h2>Model one domain this week.</h2>
+          <p>
+            Add archimaid.json, move two or three diagrams into a shared model, and turn on the CI check. Grow from there.
+          </p>
+          <div class="start-actions">
+            <InstallCommand />
+            <a class="button accent" href={project.repositoryGuide}>Read the guide</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer />
+</Base>
+
+<style>
+  .hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+    padding-top: 56px;
+    text-align: center;
+  }
+
+  .tags {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .tags li {
+    padding: 6px 12px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+  }
+
+  h1 {
+    max-width: 900px;
+    margin: 0;
+    font-size: clamp(40px, 6vw, 72px);
+    line-height: 1.02;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .lede {
+    max-width: 720px;
+    margin: 0;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--ink-muted);
+    text-wrap: pretty;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .accent {
+    background: var(--application);
+  }
+
+  .section-heading a {
+    text-underline-offset: 3px;
+  }
+
+  .table-frame {
+    margin-top: 44px;
+    border: 3px solid var(--ink);
+    border-radius: 14px;
+    box-shadow: 5px 5px 0 var(--ink);
+    overflow: hidden;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--white);
+    font-size: 16px;
+    line-height: 1.5;
+    text-align: left;
+  }
+
+  thead th {
+    padding: 16px 24px;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  thead th:last-child {
+    background: var(--technology-stroke);
+    color: var(--ink);
+  }
+
+  tbody th,
+  tbody td {
+    padding: 18px 24px;
+    border-top: 2px solid var(--ink);
+    vertical-align: top;
+  }
+
+  tbody th {
+    width: 24%;
+    font-weight: 700;
+  }
+
+  tbody td {
+    color: var(--ink-muted);
+  }
+
+  tbody td:last-child {
+    background: var(--technology);
+    color: var(--ink);
+  }
+
+  .two-columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+    gap: 32px;
+    margin-top: 44px;
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .view-card {
+    margin: 0;
+    padding: 20px 24px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: 3px 3px 0 var(--ink);
+  }
+
+  .view-card figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 14px;
+    font-weight: 600;
+  }
+
+  .kind {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--ink-muted);
+  }
+
+  .view-card ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .view-card li {
+    line-height: 0;
+  }
+
+  .walkthrough {
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  .callout {
+    padding: 22px 24px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    background: var(--application);
+  }
+
+  .callout strong {
+    font-size: 16px;
+  }
+
+  .callout p {
+    margin: 6px 0 0;
+    font-size: 16px;
+    line-height: 1.6;
+  }
+
+  .workflow {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+    gap: 16px;
+    margin: 44px 0 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .workflow li {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 22px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: 3px 3px 0 var(--ink);
+    counter-increment: step;
+  }
+
+  .workflow li::before {
+    content: counter(step, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-faint);
+  }
+
+  .workflow strong {
+    font-size: 20px;
+  }
+
+  .workflow span {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .annotation {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    border: 2px solid var(--ink);
+    border-radius: 12px;
+    background: var(--white);
+    overflow: hidden;
+  }
+
+  .annotation figcaption {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-bottom: 2px solid var(--ink);
+    background: var(--paper);
+    font-weight: 600;
+  }
+
+  .fail {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--implementation-ink);
+  }
+
+  .annotation-body {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+  }
+
+  .annotation-body .code-block {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .error {
+    padding: 16px;
+    border: 2px solid var(--implementation-ink);
+    border-radius: 10px;
+    background: var(--implementation);
+  }
+
+  .error strong {
+    font-size: 14px;
+    color: var(--implementation-ink);
+  }
+
+  .error p {
+    margin: 4px 0 0;
+    font-size: 16px;
+  }
+
+  .caption {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink-muted);
+  }
+
+  .intelligence {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    margin-top: 44px;
+  }
+
+  .points,
+  .roadmap {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .points li,
+  .roadmap li {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+
+  .points h3,
+  .roadmap h3 {
+    margin: 0;
+    font-size: 20px;
+    letter-spacing: -0.01em;
+  }
+
+  .points p,
+  .roadmap p {
+    margin: 4px 0 0;
+    font-size: 16px;
+    line-height: 1.6;
+    color: var(--ink-muted);
+  }
+
+  .roadmap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr));
+    gap: 16px;
+    margin-top: 44px;
+  }
+
+  .roadmap li {
+    padding: 20px;
+    border: 2px solid var(--ink);
+    border-radius: 14px;
+    background: var(--white);
+  }
+
+  .phase {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-faint);
+  }
+
+  .closing {
+    display: grid;
+    gap: 32px;
+  }
+
+  .closing.with-essay {
+    grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  }
+
+  .start {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 16px;
+    padding: clamp(28px, 5vw, 64px);
+    border-radius: 28px;
+    background: var(--ink);
+    color: #f3f2ee;
+  }
+
+  .start .eyebrow {
+    color: var(--strategy);
+  }
+
+  .start h2 {
+    margin: 0;
+    font-size: clamp(32px, 4.2vw, 52px);
+    line-height: 1.05;
+    letter-spacing: -0.03em;
+  }
+
+  .start p {
+    margin: 0;
+    font-size: 18px;
+    line-height: 1.6;
+    color: #c9c8d4;
+  }
+
+  .start-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 14px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 860px) {
+    .closing.with-essay {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (max-width: 720px) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    tbody tr:first-child th {
+      border-top: 0;
+    }
+
+    tbody th {
+      width: auto;
+      padding: 16px 18px 6px;
+    }
+
+    tbody td {
+      padding: 6px 18px 12px;
+      border-top: 0;
+    }
+
+    tbody td::before {
+      content: attr(data-label);
+      display: block;
+      margin-bottom: 2px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-faint);
+    }
+
+    tbody td:last-child {
+      padding-top: 10px;
+    }
+
+    .workflow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .points li,
+    .roadmap li {
+      flex-direction: column;
+      gap: 10px;
+    }
+  }
+</style>

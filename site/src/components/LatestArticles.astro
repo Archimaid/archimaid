@@ -1,0 +1,52 @@
+---
+import { listArticles } from '../lib/articles';
+import ArticleCard from './ArticleCard.astro';
+
+const latest = (await listArticles()).slice(0, 3);
+---
+
+{
+  latest.length > 0 && (
+    <section class="container section" aria-labelledby="articles-heading">
+      <div class="heading-row" data-reveal>
+        <div class="section-heading">
+          <span class="eyebrow">Articles</span>
+          <h2 id="articles-heading">Notes on architecture as code.</h2>
+          <p>Essays and how-tos on repositories, CI and AI context.</p>
+        </div>
+        <a class="all" href="/articles">All articles</a>
+      </div>
+      <ul class="cards">
+        {latest.map((article) => (
+          <li data-reveal>
+            <ArticleCard article={article} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+<style>
+  .heading-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+  }
+
+  .all {
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+    gap: 32px;
+    margin: 44px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+</style>

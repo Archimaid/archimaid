@@ -1,0 +1,61 @@
+---
+import CodeLines from './CodeLines.astro';
+
+interface Props {
+  fileName: string;
+  source: string;
+  // Archimaid sources are highlighted with the package's own catalogue; anything else is shown as written.
+  language?: 'archimaid' | 'plain';
+}
+
+const { fileName, source, language = 'archimaid' } = Astro.props;
+---
+
+<figure class="panel">
+  <figcaption><span class="dot" aria-hidden="true"></span>{fileName}</figcaption>
+  <pre class:list={['code-block', { scroll: language === 'plain' }]}>{language === 'archimaid' ? <CodeLines source={source} /> : <code>{source.trimEnd()}</code>}</pre>
+</figure>
+
+<style>
+  .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    margin: 0;
+    border-radius: 12px;
+    background: var(--code-bg);
+    overflow: hidden;
+  }
+
+  figcaption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #2a2a36;
+    color: #8a8aa3;
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background: #ff92b8;
+  }
+
+  .code-block {
+    flex: 1;
+    border-radius: 0;
+    padding: 16px 20px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* Configuration and terminal text keeps its lines, so YAML indentation and commands stay readable. */
+  .scroll {
+    white-space: pre;
+    overflow-wrap: normal;
+  }
+</style>
