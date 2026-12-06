@@ -42,7 +42,7 @@ const isCurrent = (href: string): boolean =>
       {stars === null ? 'Star on GitHub' : 'Star'}
       {stars !== null && <span class="stars" aria-label={`${stars} stars`}>{formatStars(stars)}</span>}
     </a>
-    <button class="menu-button" type="button" popovertarget="site-menu" aria-label="Menu">
+    <button class="button menu-button" type="button" popovertarget="site-menu" aria-label="Menu">
       <svg class="icon-open" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
       </svg>
@@ -119,19 +119,17 @@ const isCurrent = (href: string): boolean =>
   .actions {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 14px;
   }
 
+  /* Shares the .button look with the Star button; only its size and shape differ. */
   .menu-button {
     display: none;
-    place-items: center;
+    justify-content: center;
     width: 44px;
+    min-height: 44px;
     height: 44px;
     padding: 0;
-    border: 2px solid var(--ink);
-    border-radius: 999px;
-    background: var(--white);
-    color: var(--ink);
     cursor: pointer;
   }
 
@@ -181,7 +179,7 @@ const isCurrent = (href: string): boolean =>
   /* The full row of links fits from about 900px; below that they move into the menu. */
   @media (max-width: 900px) {
     .menu-button {
-      display: grid;
+      display: inline-flex;
     }
 
     /* Author styles outrank the browser's own rule that hides a closed popover, so hide it here. */
@@ -245,7 +243,7 @@ const isCurrent = (href: string): boolean =>
     }
 
     .actions {
-      gap: 8px;
+      gap: 12px;
     }
 
 
