@@ -7,7 +7,7 @@ description: Maintain an Archimaid architecture repository with archimaid.json, 
 
 Manage the canonical architecture across files and views. Before creating or changing model or view content, explicitly read the sibling [archimaid-syntax skill](../archimaid-syntax/SKILL.md) and follow its language, modelling and validation rules. Skill dependencies are not loaded automatically. For a standalone diagram or a syntax explanation, use that skill directly.
 
-This guidance targets Archimaid 0.3.1. Repository features were introduced in 0.3.0. Model and view headers remain experimental during 0.x releases. Read the [repository workflow](../../docs/repository-workflow.md) for the full manifest, API, query and CI reference; the [shared-model example](../../examples/shared-model/archimaid.json) is executable sample input.
+This guidance targets Archimaid 0.3.2. Repository features were introduced in 0.3.0. Model and view headers remain experimental during 0.x releases. Read the [repository workflow](../../docs/repository-workflow.md) for the full manifest, API, query and CI reference; the [shared-model example](../../examples/shared-model/archimaid.json) is executable sample input.
 
 ## Discover the existing structure
 
@@ -17,7 +17,7 @@ Use manifest version 1 in `archimaid.json`: `{ "version": 1, "model": ["model"],
 
 Use `loadArchiMateRepository` from `archimaid/repository` only in Node. Browser hosts use `archimaid/language`. All views must validate before compilation succeeds. Compile output `-` contains only source on stdout; diagnostics go to stderr in every format. Other output files are written atomically, and compilation refuses to overwrite canonical inputs. `serializeArchiMate` preserves a validated diagram model as standalone source, including its explicit IDs and presentation. See the [workflow](../../docs/repository-workflow.md) for the manifest, APIs and CI.
 
-A simple starting layout is `archimaid.json`, `model/` for canonical sources and `views/` for projections. Split model files by meaningful domain or ownership when useful. All selected model files resolve together, so cross-domain relationships can reference existing IDs without imports or copied declarations. There is one shared identity namespace for canonical elements and relationships.
+A simple starting layout is `archimaid.json`, `model/` for canonical sources and `views/` for projections. For a new repository, `archimaid init [directory]` writes this layout with one model folder per layer, an overview view, `AGENTS.md`, a pinned `package.json` and a CI workflow; it never overwrites files and refuses a directory that already has `archimaid.json`. Do not run it in an established repository. Split model files by meaningful domain or ownership when useful. All selected model files resolve together, so cross-domain relationships can reference existing IDs without imports or copied declarations. There is one shared identity namespace for canonical elements and relationships.
 
 ## Find and reuse canonical concepts
 

@@ -27,7 +27,7 @@ Run `npm run format` to apply Prettier. The bundler consumer tests skip locally 
 ## Making a change
 
 - Keep a pull request to one concern, and a commit to one logical step.
-- Add or update a test with every behaviour change. Language changes go in `test/language.test.mjs`, CLI changes in `test/cli.test.mjs`, and rendering changes in `test/browser/`. Browser tests share their helpers in `test/browser/helpers.mjs`.
+- Add or update a test with every behaviour change. Language changes go in `test/language.test.mjs`, CLI changes in `test/cli.test.mjs` (repository commands in `test/repository*.test.mjs`, `init` in `test/init.test.mjs`), and rendering changes in `test/browser/`. Browser tests share their helpers in `test/browser/helpers.mjs`.
 - When a change affects the syntax, update `README.md`, `skills/archimaid-syntax/SKILL.md` and the examples in the same pull request. A test parses every `archimate-beta` example in the README and both skills.
 - Do not suppress type errors or delete failing tests.
 - Write commit subjects in the imperative mood, for example "Wrap long relationship labels", and explain why in the body when it is not obvious.

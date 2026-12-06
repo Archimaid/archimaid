@@ -2,16 +2,37 @@
 
 Archimaid separates canonical model definitions from curated and dynamic views. Model and view semantics are browser-independent; the Node-only repository adapter loads local files. Studio can use the same semantics through its interface.
 
-These features are included in Archimaid 0.3.1. Model and view headers remain experimental during 0.x releases. Install Archimaid in your architecture repository and commit its package manifest and lockfile alongside the model:
+These features are included in Archimaid 0.3.2. Model and view headers remain experimental during 0.x releases. Install Archimaid in your architecture repository and commit its package manifest and lockfile alongside the model:
 
 ```sh
-npm install --save-dev --save-exact archimaid@0.3.1 mermaid@^12.3.0
+npm install --save-dev --save-exact archimaid@0.3.2 mermaid@^12.3.0
 npx --no-install archimaid repository validate . --format github
 ```
 
 During engine development, build the Archimaid software checkout with `npm ci` and `npm run build`, then invoke `node dist/cli.js` from that checkout or use its absolute path from another repository. No server or database is required.
 
 For agent-assisted work, use [archimaid-repository](../skills/archimaid-repository/SKILL.md) for structure, reuse and change workflows, and [archimaid-syntax](../skills/archimaid-syntax/SKILL.md) for model and view edits. The repository skill explicitly builds on the syntax skill.
+
+## Start a repository
+
+```sh
+npx archimaid init my-architecture
+```
+
+`init` creates the directory when needed and writes a repository that validates as is:
+
+| Path | Contents |
+| --- | --- |
+| `archimaid.json` | Manifest version 1 selecting `model` and `views` |
+| `model/<layer>/<layer>.mmd` | One file for each of `strategy`, `business`, `application`, `technology`, `motivation` and `implementation`, with a small example |
+| `views/overview.mmd` | A view of the example elements |
+| `README.md` | What the repository is, with an npm version badge for Archimaid |
+| `AGENTS.md` | Layout and checks for coding agents, pointing at the skills in `node_modules/archimaid/skills/` |
+| `package.json` | Pins the Archimaid version that ran `init`, with a `validate` script |
+| `.gitignore` | Ignores `node_modules/` |
+| `.github/workflows/architecture.yml` | The workflow from [Continuous integration](#continuous-integration); `--no-ci` leaves it out |
+
+The layer folders and keeping each relationship in the file of its source element are conventions; validation does not check them, and any layout the manifest selects works. Physical elements go in `technology`. `init` refuses a directory that already has `archimaid.json`, never overwrites a file, and lists the files it kept. When a `package.json` already exists it prints the install command instead. It does not run `git init` or `npm install`.
 
 ## Manifest version 1
 
