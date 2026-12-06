@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the package uses [semantic versioning](https://semver.org/). During 0.x releases, the beta source syntax remains experimental.
 
+## Unreleased
+
+### Command line
+
+- Report file paths in `repository validate`, `compile`, `search`, `query`, `dependencies` and `impact` diagnostics relative to the working directory, as `validate` does, in text, JSON and GitHub output. GitHub annotations now carry workspace-relative paths when run from the repository root. `loadArchiMateRepository` still returns repository-relative paths and an absolute `root`.
+
 ## 0.3.1
 
 ### Language

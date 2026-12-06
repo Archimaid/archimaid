@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { open, realpath, rename, rm } from 'node:fs/promises';
-import { basename, dirname, isAbsolute, join, posix, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, posix, relative, resolve } from 'node:path';
 import {
   ArchiMateQueryError,
   impactArchiMate,
@@ -17,8 +17,14 @@ import type { CheckedFile, FileDiagnostic, OutputFormat, ValidationReport } from
 
 type RepositoryReport = ValidationReport & { readonly output?: string };
 
+// The loader reports repository-relative paths; the CLI shows them relative to the working directory, like `validate`,
+// so text output stays readable and GitHub annotations resolve against the workspace.
+function displayPath(root: string | undefined, file: string): string {
+  return relative(process.cwd(), isAbsolute(file) ? file : resolve(root ?? '.', file)) || '.';
+}
+
 function reportFor(result: ArchiMateRepositoryResult): RepositoryReport {
-  const fileName = (file: string): string => (isAbsolute(file) ? file : resolve(result.root ?? '.', file));
+  const fileName = (file: string): string => displayPath(result.root, file);
   const diagnostics: FileDiagnostic[] = result.diagnostics.map((diagnostic) => {
     const related = 'related' in diagnostic ? diagnostic.related : undefined;
     return {
@@ -83,7 +89,7 @@ export async function compileRepositoryView(
   if (repository && !view) {
     diagnostics.push(
       repositoryError(
-        resolve(repository.root, viewPath),
+        displayPath(repository.root, viewPath),
         'UNKNOWN_VIEW',
         'No repository view named "' + viewPath + '". Use its path relative to the manifest.',
       ),

@@ -69,7 +69,7 @@ if (result.repository) {
 }
 ```
 
-The repository adapter is Node-only. Its result has optional `repository`, optional canonical `root`, the sources whose checks ran in `files`, and `diagnostics`. A successful repository includes its canonical root/manifest path, normalized manifest, semantic model/source map, and resolved views keyed by portable repository-relative path. Semantic diagnostic filenames and source spans use those relative paths; the CLI resolves them to absolute files for diagnostics from any working directory.
+The repository adapter is Node-only. Its result has optional `repository`, optional canonical `root`, the sources whose checks ran in `files`, and `diagnostics`. A successful repository includes its canonical root/manifest path, normalized manifest, semantic model/source map, and resolved views keyed by portable repository-relative path. Semantic diagnostic filenames and source spans use those relative paths; the CLI reports them relative to the current working directory, like `archimaid validate`, so GitHub annotations resolve when it runs from the workspace root.
 
 For browser hosts, import `validateArchiMateModel`, `resolveArchiMateView` and `serializeArchiMate` from `archimaid/language` and supply text directly. `serializeArchiMate` expects a validated diagram model, preserves its array order and does not mutate canonical objects. Quoted text, empty descriptions/tooltips, access modes, directed associations, layout defaults and source strings containing literal percent signs round-trip through the parser. The existing Mermaid renderer consumes either a resolved model through a host integration or a compiled standalone diagram; unresolved view text cannot discover its repository inside Mermaid.
 
