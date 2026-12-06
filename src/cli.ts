@@ -11,12 +11,14 @@ import {
   type OutputFormat,
   type ReportOutput,
 } from './cli/report.js';
+import { initRepository } from './cli/init.js';
 import { compileRepositoryView, inspectRepository, validateRepository } from './cli/repository.js';
 import { collectSources, stdinName } from './cli/sources.js';
 import { validateArchiMate } from './language.js';
 import type { ArchiMateBackground } from './index.js';
 
 const usage = `Usage:
+  archimaid init [--no-ci] [directory]
   archimaid validate [--format text|json|github] <file|directory|->...
   archimaid render [--theme default|base|dark|forest|neutral] [--background theme|transparent] <input.mmd|-> <output.svg>
   archimaid repository validate [--format text|json|github] <directory|archimaid.json>
@@ -26,6 +28,9 @@ const usage = `Usage:
   archimaid repository dependencies|impact [--direction incoming|outgoing|both] [--depth n] [--relationship-type type] <repository> <element-id>
   archimaid --version
   archimaid --help
+
+init sets up an architecture repository with archimaid.json, model folders per layer, a view, README.md,
+AGENTS.md, package.json, .gitignore and a GitHub Actions workflow. It never overwrites existing files.
 
 validate checks .mmd files, and archimate-beta blocks in fenced mermaid code blocks of Markdown files.
 Directories are searched recursively for .mmd, .mermaid, .md and .markdown files.`;
@@ -103,10 +108,18 @@ async function render(
   return 0;
 }
 
+async function packageVersion(): Promise<string> {
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
+    version: string;
+  };
+  return version;
+}
+
 async function main(args: readonly string[]): Promise<number> {
   const { values, positionals } = parseArgs({
     args: [...args],
     allowPositionals: true,
+    allowNegative: true,
     options: {
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -120,6 +133,7 @@ async function main(args: readonly string[]): Promise<number> {
       direction: { type: 'string' },
       depth: { type: 'string' },
       'relationship-type': { type: 'string', multiple: true },
+      ci: { type: 'boolean' },
     },
   });
   if (values.help) {
@@ -127,10 +141,7 @@ async function main(args: readonly string[]): Promise<number> {
     return 0;
   }
   if (values.version) {
-    const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8')) as {
-      version: string;
-    };
-    console.log(version);
+    console.log(await packageVersion());
     return 0;
   }
   const [command, ...inputs] = positionals;
@@ -140,6 +151,13 @@ async function main(args: readonly string[]): Promise<number> {
     values.direction !== undefined || values.depth !== undefined || values['relationship-type'] !== undefined;
   if (command !== 'repository' && (filtering || traversing))
     throw new UsageError('Search and traversal options apply to repository intelligence commands only.');
+  if (values.ci !== undefined && command !== 'init') throw new UsageError('--no-ci applies to init only.');
+  if (command === 'init') {
+    if (values.format !== undefined || values.theme !== undefined || values.background !== undefined)
+      throw new UsageError('init accepts --no-ci only.');
+    if (inputs.length > 1) throw new UsageError('init needs at most one directory.');
+    return initRepository(inputs[0] ?? '.', await packageVersion(), { ci: values.ci ?? true });
+  }
   if (command === 'repository') {
     if (values.theme !== undefined || values.background !== undefined)
       throw new UsageError('--theme and --background apply to render only.');

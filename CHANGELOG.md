@@ -6,6 +6,7 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ### Command line
 
+- Add `archimaid init [directory]` to start an architecture repository. It writes `archimaid.json`, a model folder per ArchiMate layer with a small example whose relationships sit beside their source elements, an overview view, a README with an npm version badge, `AGENTS.md` pointing agents at the packaged skills, a `package.json` that pins the running version, `.gitignore` and a GitHub Actions validation workflow (`--no-ci` leaves it out). It refuses a directory that already has `archimaid.json` and never overwrites existing files.
 - Report file paths in `repository validate`, `compile`, `search`, `query`, `dependencies` and `impact` diagnostics relative to the working directory, as `validate` does, in text, JSON and GitHub output. GitHub annotations now carry workspace-relative paths when run from the repository root. `loadArchiMateRepository` still returns repository-relative paths and an absolute `root`.
 
 ## 0.3.1

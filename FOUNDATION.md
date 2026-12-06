@@ -109,7 +109,7 @@ A version 1 `archimaid.json` selects local model/view files and directories. The
 3. Resolve view membership and check exclusions, notes and nesting. Enforce one parent per child and reject nesting cycles. Validate supported relationship options and presentation declarations.
 4. Project the validated diagram into nodes, edges and labels. Lay out the graph, draw ArchiMate notation and apply theme, viewport and accessibility settings.
 
-`archimaid validate` and `archimaid render` retain the standalone workflow. `archimaid repository validate` checks a whole repository; `archimaid repository compile` emits a self-contained diagram for one view. Repository search, query, dependencies and impact commands use the same intelligence APIs as other hosts. Text, JSON and GitHub annotation formats support local use and CI.
+`archimaid init` writes a starter repository. `archimaid validate` and `archimaid render` retain the standalone workflow. `archimaid repository validate` checks a whole repository; `archimaid repository compile` emits a self-contained diagram for one view. Repository search, query, dependencies and impact commands use the same intelligence APIs as other hosts. Text, JSON and GitHub annotation formats support local use and CI.
 
 Automatic checks against ArchiMate 3.2 Appendix B type pairs are under development, and their release depends on permission from The Open Group to distribute the relationship lookup. Structural validation does not establish full relationship conformance. Junctions, relationship-to-relationship endpoints, alternative figures, viewpoint tooling and model exchange remain outside the current scope.
 

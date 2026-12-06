@@ -359,6 +359,17 @@ See the three curated views and one dynamic view under `examples/shared-model/vi
 
 ### Local architecture repositories
 
+Start a new architecture repository with `init`:
+
+```sh
+npx archimaid init my-architecture
+cd my-architecture
+npm install
+npm run validate
+```
+
+`init` writes `archimaid.json`, one `model/` folder per ArchiMate layer with a small example that validates, `views/overview.mmd`, a README, `AGENTS.md` for coding agents, a `package.json` that pins Archimaid, `.gitignore` and a GitHub Actions workflow. Pass `--no-ci` to leave out the workflow. It never overwrites existing files, and stops if the directory already has `archimaid.json`.
+
 A versioned `archimaid.json` selects canonical model files and curated or dynamic views. The Node-only adapter is exported as `loadArchiMateRepository` from `archimaid/repository`; browser hosts keep using the text-based APIs from `archimaid/language`. `serializeArchiMate` turns a validated diagram model into deterministic self-contained source.
 
 ```sh

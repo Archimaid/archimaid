@@ -13,6 +13,27 @@ During engine development, build the Archimaid software checkout with `npm ci` a
 
 For agent-assisted work, use [archimaid-repository](../skills/archimaid-repository/SKILL.md) for structure, reuse and change workflows, and [archimaid-syntax](../skills/archimaid-syntax/SKILL.md) for model and view edits. The repository skill explicitly builds on the syntax skill.
 
+## Start a repository
+
+```sh
+npx archimaid init my-architecture
+```
+
+`init` creates the directory when needed and writes a repository that validates as is:
+
+| Path | Contents |
+| --- | --- |
+| `archimaid.json` | Manifest version 1 selecting `model` and `views` |
+| `model/<layer>/<layer>.mmd` | One file for each of `strategy`, `business`, `application`, `technology`, `motivation` and `implementation`, with a small example |
+| `views/overview.mmd` | A view of the example elements |
+| `README.md` | What the repository is, with an npm version badge for Archimaid |
+| `AGENTS.md` | Layout and checks for coding agents, pointing at the skills in `node_modules/archimaid/skills/` |
+| `package.json` | Pins the Archimaid version that ran `init`, with a `validate` script |
+| `.gitignore` | Ignores `node_modules/` |
+| `.github/workflows/architecture.yml` | The workflow from [Continuous integration](#continuous-integration); `--no-ci` leaves it out |
+
+The layer folders and keeping each relationship in the file of its source element are conventions; validation does not check them, and any layout the manifest selects works. Physical elements go in `technology`. `init` refuses a directory that already has `archimaid.json`, never overwrites a file, and lists the files it kept. When a `package.json` already exists it prints the install command instead. It does not run `git init` or `npm install`.
+
 ## Manifest version 1
 
 Place `archimaid.json` at the architecture repository root:
