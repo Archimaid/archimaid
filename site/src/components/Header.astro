@@ -26,7 +26,8 @@ const isCurrent = (href: string): boolean =>
       <span class="version">v{project.version}</span>
     </span>
   </a>
-  <nav aria-label="Main" class="nav">
+  <!-- On wide screens the links sit in the header; on phones the same nav opens as a popover from the menu button. -->
+  <nav aria-label="Main" class="nav" id="site-menu" popover>
     {
       links.map((link) => (
         <a href={link.href} aria-current={isCurrent(link.href) ? 'page' : undefined}>
@@ -35,11 +36,21 @@ const isCurrent = (href: string): boolean =>
       ))
     }
   </nav>
-  <a class="button github" href={project.repository}>
-    <GitHubIcon />
-    {stars === null ? 'Star on GitHub' : 'Star'}
-    {stars !== null && <span class="stars" aria-label={`${stars} stars`}>{formatStars(stars)}</span>}
-  </a>
+  <div class="actions">
+    <a class="button github" href={project.repository}>
+      <GitHubIcon />
+      {stars === null ? 'Star on GitHub' : 'Star'}
+      {stars !== null && <span class="stars" aria-label={`${stars} stars`}>{formatStars(stars)}</span>}
+    </a>
+    <button class="menu-button" type="button" popovertarget="site-menu" aria-label="Menu">
+      <svg class="icon-open" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      </svg>
+      <svg class="icon-close" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+      </svg>
+    </button>
+  </div>
 </header>
 
 <style>
@@ -89,6 +100,55 @@ const isCurrent = (href: string): boolean =>
     font-weight: 500;
   }
 
+  /* Undo the popover's own placement while the links sit in the header. */
+  @media (min-width: 901px) {
+    .nav[popover] {
+      position: static;
+      inset: auto;
+      width: auto;
+      height: auto;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      overflow: visible;
+    }
+  }
+
+  .actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .menu-button {
+    display: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .menu-button:focus-visible {
+    outline: 3px solid var(--application-stroke);
+    outline-offset: 2px;
+  }
+
+  .icon-close,
+  .header:has(.nav:popover-open) .icon-open {
+    display: none;
+  }
+
+  .header:has(.nav:popover-open) .icon-close {
+    display: block;
+  }
+
   .nav a {
     text-decoration: none;
   }
@@ -118,24 +178,80 @@ const isCurrent = (href: string): boolean =>
     border-left: 1.5px solid var(--ink);
   }
 
+  /* The full row of links fits from about 900px; below that they move into the menu. */
+  @media (max-width: 900px) {
+    .menu-button {
+      display: grid;
+    }
+
+    /* Author styles outrank the browser's own rule that hides a closed popover, so hide it here. */
+    .nav:not(:popover-open) {
+      display: none;
+    }
+
+    .nav:popover-open {
+      position: fixed;
+      inset: 88px 16px auto auto;
+      width: min(360px, calc(100vw - 32px));
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0;
+      margin: 0;
+      padding: 10px;
+      border: 2px solid var(--ink);
+      border-radius: 20px;
+      background: var(--white);
+      color: var(--ink);
+      box-shadow: 0 18px 40px rgb(23 23 28 / 0.14);
+      font-size: 21px;
+      opacity: 1;
+      translate: 0 0;
+      transition:
+        opacity 0.16s ease,
+        translate 0.16s ease,
+        display 0.16s allow-discrete,
+        overlay 0.16s allow-discrete;
+    }
+
+    @starting-style {
+      .nav:popover-open {
+        opacity: 0;
+        translate: 0 -6px;
+      }
+    }
+
+    .nav:popover-open a {
+      padding: 16px 18px;
+      border-radius: 12px;
+    }
+
+    .nav:popover-open a:hover,
+    .nav:popover-open a:focus-visible {
+      background: var(--paper);
+      text-decoration: none;
+    }
+
+    .nav:popover-open a[aria-current='page'] {
+      background: var(--business);
+      text-decoration: none;
+    }
+  }
+
   @media (max-width: 720px) {
     .header {
+      flex-wrap: nowrap;
       gap: 12px;
     }
 
-    .nav {
-      order: 3;
-      flex-wrap: nowrap;
-      width: 100%;
-      gap: 22px;
-      padding-bottom: 4px;
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
+    .actions {
+      gap: 8px;
     }
 
+
     .github {
-      padding: 0 14px;
+      gap: 8px;
+      padding: 0 12px;
     }
 
     .name {
@@ -154,6 +270,12 @@ const isCurrent = (href: string): boolean =>
       background: none;
       font-size: 11px;
       color: var(--ink-muted);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nav:popover-open {
+      transition: none;
     }
   }
 </style>
