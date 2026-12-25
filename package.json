@@ -87,7 +87,7 @@
     }
   },
   "dependencies": {
-    "chevrotain": "13.2.0"
+    "chevrotain": "13.6.0"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
